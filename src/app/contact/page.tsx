@@ -64,7 +64,7 @@ export default function Contact() {
       }
     } catch (error) {
       console.log("Error occurred", error);
-      setResponseMessage("An error occurred. Please call (617) 516-3140.");
+      setResponseMessage("An error occurred. Please call (617) 318-7948.");
       setIsSuccess(false);
     } finally {
       setIsLoading(false);
@@ -172,7 +172,7 @@ export default function Contact() {
                   value={formData.phone}
                   onChange={handleChange}
                   className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                  placeholder="(617) 516-3140"
+                  placeholder="(617) 318-7948"
                 />
               </div>
 
@@ -433,7 +433,7 @@ export default function Contact() {
                 className="inline-flex items-center justify-center px-6 py-3 border-2 border-blue-600 rounded-xl text-blue-900 font-bold hover:bg-blue-100 transition-all"
               >
                 <Phone className="mr-2 w-4 h-4 text-blue-600" />
-                Call (617) 516-3140
+                Call (617) 318-7948
               </a>
             </div>
           </div>

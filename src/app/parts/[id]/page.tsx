@@ -291,7 +291,7 @@ export default async function PartDetailPage({ params }: PartDetailPageProps) {
                   className="w-full inline-flex items-center justify-center py-4 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-base shadow-lg hover:shadow-xl transition-all"
                 >
                   <Phone className="w-5 h-5 mr-2" />
-                  Call to Order: (617) 516-3140
+                  Call to Order: (617) 318-7948
                 </a>
                 <p className="text-center text-xs text-slate-500">
                   Mention Stock ID <strong className="font-mono text-slate-800">{item.id}</strong> for instant reservation.

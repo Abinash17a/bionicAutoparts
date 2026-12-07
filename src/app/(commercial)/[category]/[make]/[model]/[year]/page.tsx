@@ -308,7 +308,7 @@ export default async function YearModelPage({ params }: YearModelPageProps) {
                 href="tel:16175163140"
                 className="inline-flex items-center justify-center w-full py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition-colors"
               >
-                (617) 516-3140
+                (617) 318-7948
               </a>
               <p className="text-[11px] text-slate-400 mt-2">Mon–Fri 9AM–5PM ET • Sat 10AM–2PM ET</p>
             </div>

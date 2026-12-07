@@ -84,7 +84,7 @@ export default function NotFound() {
             className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold transition-colors"
           >
             <Phone className="w-4 h-4 mr-2" />
-            Call Parts Hotline: (617) 516-3140
+            Call Parts Hotline: (617) 318-7948
           </a>
         </div>
       </div>
