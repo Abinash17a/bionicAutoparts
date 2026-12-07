@@ -20,11 +20,35 @@ export interface CustomerContext {
   zip: string | null;
 }
 
+export type PendingField =
+  | "manufacturer"
+  | "model"
+  | "year"
+  | "part"
+  | "customer_name"
+  | "phone"
+  | "zip"
+  | "vin"
+  | "engine"
+  | "drivetrain"
+  | "trim";
+
+export type ConversationStage =
+  | "vehicle"
+  | "contact"
+  | "review"
+  | "submitting"
+  | "submitted"
+  | "submission_error"
+  | "complete";
+
 export interface ConversationContext {
   vehicle: VehicleContext;
   part: string | null;
   details: Record<string, string>;
   pending_confirmation: PendingConfirmation | null;
+  pending_field?: PendingField | null;
+  conversation_stage?: ConversationStage;
   customer?: CustomerContext;
 }
 
@@ -45,6 +69,10 @@ export interface DetectionEntities {
   model: string | null;
   year: number | null;
   part: string | null;
+  vin: string | null;
+  engine: string | null;
+  drivetrain: string | null;
+  trim: string | null;
   details: Record<string, string>;
   unrecognized_tokens: string[];
 }
@@ -84,6 +112,7 @@ export interface ChatOutput {
   context: ConversationContext;
   action: string;
   category: string;
+  persistence_error?: boolean;
 }
 
 export interface SessionRecord {

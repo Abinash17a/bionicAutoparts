@@ -108,6 +108,7 @@ export function extractContextVariables(context: ConversationContext): Record<st
     color: details.color || "",
     vehicle: vehicleStr,
     name: context.customer?.name || "",
+    pending_field: context.pending_field || "",
   };
 }
 
@@ -146,7 +147,25 @@ export function determineResponseCategory(
   const part = context.part;
   const customer = context.customer;
 
-  // 3. Vehicle + part known: complete ONLY when customer name, phone and ZIP are also valid
+  switch (context.pending_field) {
+    case "manufacturer":
+      return "ASK_MAKE";
+    case "model":
+      return "ASK_MODEL";
+    case "year":
+      return "ASK_YEAR";
+    case "part":
+      return "ASK_PART";
+    case "customer_name":
+      return "ASK_NAME";
+    case "phone":
+      return "ASK_PHONE";
+    case "zip":
+      return "ASK_ZIP";
+  }
+
+  // Contact collection and request completion when vehicle and part are complete.
+  // No inventory search required - all vehicle/part combinations are accepted.
   if (mfg && model && year && part) {
     if (!isValidName(customer?.name)) return "ASK_NAME";
     if (!isValidPhone(customer?.phone)) return "ASK_PHONE";
@@ -154,32 +173,32 @@ export function determineResponseCategory(
     return "REQUEST_COMPLETE";
   }
 
-  // 4. Have make + model, missing year (year is collected before part)
+  // 4. Have make + model, missing year.
   if (mfg && model && !year) {
     return "ASK_YEAR";
   }
 
-  // 5. Have make + model, missing part
+  // 5. Have make + model, missing part.
   if (mfg && model && !part) {
     return "ASK_PART";
   }
 
-  // 6. Have make, missing model
+  // 6. Have make, missing model.
   if (mfg && !model) {
     return "ASK_MODEL";
   }
 
-  // 7. Have model, missing make
+  // 7. Have model, missing make.
   if (!mfg && model) {
     return "ASK_MAKE";
   }
 
-  // 8. Have part or year, missing vehicle make & model
+  // 8. Have part or year, missing vehicle make & model.
   if (!mfg && !model && (part || year)) {
     return "ASK_VEHICLE";
   }
 
-  // 9. Unfulfilled / empty context (customer info alone still needs the vehicle)
+  // 9. Unfulfilled / empty context.
   if (!mfg && !model && !year && !part) {
     return customer?.name || customer?.phone || customer?.zip ? "ASK_VEHICLE" : "NOT_FOUND";
   }

@@ -86,7 +86,7 @@ export class CustomerRequestRepository {
     }
 
     // Check local store
-    for (const record of this.localStore.values()) {
+    for (const record of Array.from(this.localStore.values())) {
       if (record.session_id === cleanSessionId) {
         return record;
       }

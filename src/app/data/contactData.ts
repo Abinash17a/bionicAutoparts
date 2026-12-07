@@ -21,8 +21,8 @@ export const contactMethods = [
       icon: Phone,
       title: "Phone Support",
       items: [
-        { label: "Main Line", value: "+1 617 516 3140", type: "phone" },
-        { label: "Parts Hotline", value: "+1 617 516 3140", type: "phone" },
+        { label: "Main Line", value: "+1 617 318 7948", type: "phone" },
+        { label: "Parts Hotline", value: "+1 617 318 7948", type: "phone" },
       ],
     },
   ]

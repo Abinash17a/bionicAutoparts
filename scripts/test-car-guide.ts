@@ -135,20 +135,20 @@ async function runTests() {
   // 17 characters format check
   const shortVin = validateVinFormat('1FTEW1EP5JFB');
   assert(
-    shortVin.isValidFormat === false && shortVin.error?.includes('17 characters'),
+    Boolean(shortVin.isValidFormat === false && shortVin.error?.includes('17 characters')),
     'Test 4.1: Reject VIN with fewer than 17 characters'
   );
 
   // Reject I, O, Q
   const illegalVin = validateVinFormat('1FTEW1EP5JFB1234I');
   assert(
-    illegalVin.isValidFormat === false && illegalVin.error?.includes('I, O, or Q'),
+    Boolean(illegalVin.isValidFormat === false && illegalVin.error?.includes('I, O, or Q')),
     'Test 4.2: Reject VIN containing letter "I"'
   );
 
   const illegalVinO = validateVinFormat('1FTEW1EP5JFB1234O');
   assert(
-    illegalVinO.isValidFormat === false && illegalVinO.error?.includes('I, O, or Q'),
+    Boolean(illegalVinO.isValidFormat === false && illegalVinO.error?.includes('I, O, or Q')),
     'Test 4.3: Reject VIN containing letter "O"'
   );
 
@@ -169,7 +169,7 @@ async function runTests() {
   // Honda Civic VIN: 19XFC2F59HE000000 or similar
   const decodedWithDiscrepancy = await decodeVin('1FTEW1EP5JFB12345', 2018, 'Honda', 'Civic');
   assert(
-    decodedWithDiscrepancy.hasDiscrepancy === true && decodedWithDiscrepancy.discrepancyMessage?.includes('Discrepancy detected'),
+    Boolean(decodedWithDiscrepancy.hasDiscrepancy === true && decodedWithDiscrepancy.discrepancyMessage?.includes('Discrepancy detected')),
     'Test 4.6: Discrepancy detected when user selected Honda Civic but decoded Ford F-150',
     decodedWithDiscrepancy.discrepancyMessage
   );

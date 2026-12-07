@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Regression checks for contact-form phone / postal handling.
  * Run: node node_modules/tsx/dist/cli.mjs src/lib/tony_beta3/contact.check.ts
  */
@@ -54,7 +54,19 @@ assert.match((normalizePostal("IN", "123") as any).error, /valid India postal co
 (async () => {
   const sessionRepository = new SessionRepository(false);
   const customerRequestRepository = new CustomerRequestRepository(false);
-  const o = { sessionId: "contact-check", sessionRepository, customerRequestRepository, seed: 0 };
+  const o = {
+    sessionId: "contact-check",
+    sessionRepository,
+    customerRequestRepository,
+    inventoryLookup: async () => ({
+      items: [{ id: "contact-inventory" }] as any,
+      itemCount: 1,
+      provenance: "static_fallback" as const,
+      remoteAttempted: false,
+      remoteSucceeded: true,
+    }),
+    seed: 0,
+  };
   await chat("2018 Honda Civic front bumper", o);
   const before = await chat("My name is Tony Test", o);
   const msg = formatContactMessage("US", "+16175551234", "02110");

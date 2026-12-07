@@ -22,7 +22,8 @@ export async function generateMetadata({ params }: MakePageProps): Promise<Metad
   }
 
   const makeSlug = params.make.toLowerCase();
-  const items = await getInventoryByVehicle(category.slug, makeSlug);
+  const inventoryResult = await getInventoryByVehicle(category.slug, makeSlug);
+  const items = inventoryResult.items;
   if (items.length === 0) {
     notFound();
   }
@@ -44,10 +45,11 @@ export default async function MakePage({ params }: MakePageProps) {
   }
 
   const makeSlug = params.make.toLowerCase();
-  const [items, availableModels] = await Promise.all([
+  const [inventoryResult, availableModels] = await Promise.all([
     getInventoryByVehicle(category.slug, makeSlug),
     getActiveModels(category.slug, makeSlug),
   ]);
+  const items = inventoryResult.items;
 
   if (items.length === 0) {
     notFound();

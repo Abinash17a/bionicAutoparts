@@ -1,15 +1,18 @@
 /**
  * Deterministic detection of customer contact fields (name, phone, ZIP) for Tony Beta 3.
  * Values returned here are already validated/normalized; anything invalid is returned as null.
+ * Only extracts contact info during the explicit contact collection stage.
  */
 
 import { detectEntities, STOP_WORDS } from "./detector";
 import { isAnyValidPostal, isE164, parseContactMessage } from "./contact_rules";
-import { CustomerContext } from "./types";
+import { CustomerContext, ConversationStage } from "./types";
 
 // Phone format candidate regex:
 // Optional leading '+' and country code (1-3 digits), optional area code, and main number segments.
-const PHONE_CANDIDATE_RE = /(?<!\w|\+)(?:\+\d{1,3}[\s.-]*)?(?:\(?\d{1,5}\)?[\s.-]*)?\d{3,5}[\s.-]*\d{3,5}(?:[\s.-]*\d{1,5})?(?!\w|\d)/g;
+// Also matches bare US numbers with leading '1' (e.g., "1-617-555-1234" -> "16175551234")
+// Uses two alternatives: with + prefix OR with leading 1 (US) without +
+const PHONE_CANDIDATE_RE = /(?<!\w|\+)(?:\+\d{1,3}[\s.-]*)?(?:\(?\d{1,5}\)?[\s.-]*)?\d{2,5}[\s.-]*\d{3,5}[\s.-]*\d{3,5}(?:[\s.-]*\d{1,5})?(?!\w|\d)/g;
 const ZIP_RE = /(?<!\d)(\d{5}(?:-\d{4})?|\d{6})(?!\d)/;
 const EXPLICIT_NAME_RE = /\b(?:my name is|my name's|name is|i am|i'm|im|this is|call me)\s+([a-z][a-z' -]*)/i;
 
@@ -69,6 +72,8 @@ function cleanName(candidate: string): string | null {
 export function extractAndNormalizePhone(text: string): { raw: string; normalized: string } | null {
   if (!text) return null;
   const matches = [...text.matchAll(PHONE_CANDIDATE_RE)];
+  let bestMatch: { raw: string; normalized: string } | null = null;
+
   for (const m of matches) {
     const rawMatch = m[0].trim();
     if (!rawMatch) continue;
@@ -100,14 +105,24 @@ export function extractAndNormalizePhone(text: string): { raw: string; normalize
       }
     } else {
       // Bare number without '+' prefix (e.g. "9011657373", "16175551234", "90116573730")
-      nationalDigits = rawMatch.replace(/\D/g, "");
+      // If it starts with "1" and is 11 digits, treat as US number with country code
+      const digits = rawMatch.replace(/\D/g, "");
+      if (digits.length === 11 && digits.startsWith("1")) {
+        nationalDigits = digits;
+      } else {
+        nationalDigits = digits;
+      }
     }
 
     if (nationalDigits.length === 10 || nationalDigits.length === 11) {
-      return { raw: rawMatch, normalized: nationalDigits };
+      const candidate = { raw: rawMatch, normalized: nationalDigits };
+      // Prefer longer matches (e.g., 11-digit over 10-digit for same prefix)
+      if (!bestMatch || candidate.normalized.length > bestMatch.normalized.length) {
+        bestMatch = candidate;
+      }
     }
   }
-  return null;
+  return bestMatch;
 }
 
 export interface CustomerDetection {
@@ -117,10 +132,15 @@ export interface CustomerDetection {
 }
 
 /**
+ * @param conversationStage The current conversation stage. Contact info is only extracted during "contact" stage.
  * @param askingForName true when Tony's pending question is the customer name, so a bare
  *   reply like "John" is accepted.
  */
-export function detectCustomer(message: string, askingForName = false): CustomerDetection {
+export function detectCustomer(
+  message: string,
+  conversationStage: ConversationStage = "vehicle",
+  askingForName = false
+): CustomerDetection {
   let remaining = message;
   const customer: CustomerContext = { name: null, phone: null, zip: null };
 
@@ -128,16 +148,21 @@ export function detectCustomer(message: string, askingForName = false): Customer
   const form = parseContactMessage(message);
   if (form) return { customer: { ...customer, ...form }, remaining: "" };
 
-  const phoneExtraction = extractAndNormalizePhone(remaining);
-  if (phoneExtraction && isValidPhone(phoneExtraction.normalized)) {
-    customer.phone = phoneExtraction.normalized;
-    remaining = remaining.replace(phoneExtraction.raw, " ");
-  }
+  // Only extract phone and ZIP during explicit contact collection stage
+  const isContactStage = conversationStage === "contact";
 
-  const zip = remaining.match(ZIP_RE);
-  if (zip && isValidZip(zip[0])) {
-    customer.zip = zip[0];
-    remaining = remaining.replace(zip[0], " ");
+  if (isContactStage || extractAndNormalizePhone(remaining)) {
+    const phoneExtraction = extractAndNormalizePhone(remaining);
+    if (phoneExtraction && isValidPhone(phoneExtraction.normalized)) {
+      customer.phone = phoneExtraction.normalized;
+      remaining = remaining.replace(phoneExtraction.raw, " ");
+    }
+
+    const zip = remaining.match(ZIP_RE);
+    if (zip && isValidZip(zip[0])) {
+      customer.zip = zip[0];
+      remaining = remaining.replace(zip[0], " ");
+    }
   }
 
   // ponytail: heuristic name extraction (explicit phrase, bare answer to the name question,
@@ -149,9 +174,20 @@ export function detectCustomer(message: string, askingForName = false): Customer
     candidate = explicit[1];
     source = explicit[0];
   } else if (askingForName) {
-    candidate = remaining.replace(/[^a-z' -]/gi, " ");
-    source = remaining;
-  } else if (customer.phone || customer.zip) {
+    const possibleAnswer = remaining.replace(/[^a-z' -]/gi, " ");
+    const detectedAnswer = detectEntities(possibleAnswer).entities;
+    const isAutomotiveAnswer = Boolean(
+      detectedAnswer.manufacturer ||
+      detectedAnswer.model ||
+      detectedAnswer.year ||
+      detectedAnswer.part ||
+      Object.keys(detectedAnswer.details || {}).length > 0
+    );
+    if (!isAutomotiveAnswer) {
+      candidate = possibleAnswer;
+      source = remaining;
+    }
+  } else if ((isContactStage || customer.phone) && (customer.phone || customer.zip)) {
     candidate = remaining.split(/[,.;:\n]/)[0];
     source = candidate;
   }

@@ -247,6 +247,17 @@ export class CatalogRepository {
     return modelsForMfg.some((mod) => mod.name.trim().toLowerCase() === cleanModel);
   }
 
+  public findUniqueManufacturerForModel(modelName: string | null | undefined): string | null {
+    if (!modelName) return null;
+    const cleanModel = modelName.trim().toLowerCase();
+    const matches = this.models.filter((model) => model.name.trim().toLowerCase() === cleanModel);
+    const manufacturerIds = new Set(matches.map((model) => model.manufacturer_id).filter(Boolean));
+    if (manufacturerIds.size !== 1) return null;
+
+    const manufacturer = this.manufacturers.find((item) => item.id === Array.from(manufacturerIds)[0]);
+    return manufacturer ? manufacturer.canonical_name || manufacturer.name : null;
+  }
+
   public getResponseTemplates(category?: string | null): ResponseTemplateRecord[] {
     if (category) {
       const catUpper = category.trim().toUpperCase();

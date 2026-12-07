@@ -16,6 +16,8 @@ function createInitialContext(): ConversationContext {
     part: null,
     details: {},
     pending_confirmation: null,
+    pending_field: null,
+    conversation_stage: "vehicle",
   };
 }
 
@@ -204,23 +206,26 @@ export class SessionRepository {
 
     if (client) {
       try {
-        const { data, error } = await client
+        const { error } = await client
           .from("usaautopartsbot_chat_sessions")
           .delete()
-          .eq("session_id", cleanSessionId)
-          .select();
+          .eq("session_id", cleanSessionId);
 
-        if (!error && data && data.length > 0) {
-          this.localStore.delete(cleanSessionId);
-          return true;
+        if (error) {
+          throw error;
         }
+        this.localStore.delete(cleanSessionId);
+        return true;
       } catch (err: any) {
         console.error("[SessionRepository] Error deleting session in Supabase:", err?.message);
+        if (this.useSupabase) {
+          throw new SessionPersistenceError(`Failed to delete session from Supabase: ${err?.message || "Unknown error"}`);
+        }
       }
     }
 
     const wasPresent = this.localStore.delete(cleanSessionId);
-    return wasPresent;
+    return wasPresent || true;
   }
 }
 

@@ -404,12 +404,13 @@ export async function verifyVehicleSelection(
 
   for (const catSlug of categoriesToCheck) {
     const meta = CATEGORIES[catSlug];
-    const inStockItems = await getInventoryByVehicle(catSlug, makeSlug, modelSlug, parsedYear);
+    const inStockResult = await getInventoryByVehicle(catSlug, makeSlug, modelSlug, parsedYear);
     
     // Also check common aliases like chevy/chevrolet
-    let items = inStockItems;
+    let items = inStockResult.items;
     if (items.length === 0 && makeSlug === 'chevrolet') {
-      items = await getInventoryByVehicle(catSlug, 'chevy', modelSlug, parsedYear);
+      const aliasResult = await getInventoryByVehicle(catSlug, 'chevy', modelSlug, parsedYear);
+      items = aliasResult.items;
     }
 
     allMatchingInventory = allMatchingInventory.concat(items);
@@ -590,8 +591,4 @@ export async function decodeVin(
     hasDiscrepancy,
     discrepancyMessage,
   };
-
-  // Cache for 1 hour
-  setInCache(cacheKey, decoded, 60 * 60 * 1000);
-  return decoded;
 }

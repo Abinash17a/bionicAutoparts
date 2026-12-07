@@ -310,14 +310,19 @@ export const DEFAULT_RESPONSE_TEMPLATES: ResponseTemplateRecord[] = [
   { id: "tpl_req_complete_2", category: "REQUEST_COMPLETE", template_text: "Perfect, I have everything I need. We will reach out to you shortly regarding your request." },
   { id: "tpl_req_complete_3", category: "REQUEST_COMPLETE", template_text: "Great, your request is all set. Our team will contact you soon." },
 
-  // ASK_NAME / ASK_PHONE / ASK_ZIP (customer contact info, required before REQUEST_COMPLETE)
-  { id: "tpl_ask_name_1", category: "ASK_NAME", template_text: "Got it, a {part} for your {vehicle}. What's your name?" },
+  // ASK_NAME / ASK_PHONE / ASK_ZIP (customer contact info after inventory search)
+  { id: "tpl_ask_name_1", category: "ASK_NAME", template_text: "I found {inventory_count} matching inventory result(s) for your {vehicle} {part}. What's your name?" },
   { id: "tpl_ask_phone_1", category: "ASK_PHONE", template_text: "Thanks, {name}. Please enter your phone number and 6-digit ZIP code below so we can contact you." },
   { id: "tpl_ask_zip_1", category: "ASK_ZIP", template_text: "Thanks, {name}. Please enter your phone number and 6-digit ZIP code below so we can contact you." },
 
   // PART_SEARCH
-  { id: "tpl_search_1", category: "PART_SEARCH", template_text: "Searching available stock for a {vehicle} {part}." },
-  { id: "tpl_search_2", category: "PART_SEARCH", template_text: "Checking part availability for your {vehicle} {part}." },
+  { id: "tpl_search_1", category: "PART_SEARCH", template_text: "I found {inventory_count} matching inventory result(s) for your {vehicle} {part}." },
+  { id: "tpl_search_2", category: "PART_SEARCH", template_text: "Inventory has {inventory_count} possible {part} result(s) for your {vehicle}." },
+
+  // Inventory outcomes
+  { id: "tpl_no_match_1", category: "NO_MATCH", template_text: "I couldn't find an indexed {part} for your {vehicle}. If you have the VIN or engine/drivetrain details, share them and I'll check fitment options." },
+  { id: "tpl_fitment_1", category: "FITMENT_CLARIFICATION", template_text: "I found {inventory_count} possible matches for your {vehicle} {part}. What is the VIN or engine/drivetrain configuration?" },
+  { id: "tpl_inventory_error_1", category: "INVENTORY_ERROR", template_text: "I couldn't check inventory right now. Please try the search again." },
 
   // CORRECTION
   { id: "tpl_corr_1", category: "CORRECTION", template_text: "Updated! Now looking for a {part} for your {vehicle}." },

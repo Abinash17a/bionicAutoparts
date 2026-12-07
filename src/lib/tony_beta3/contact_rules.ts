@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Country-aware phone / postal-code rules shared by the chat contact form (client)
  * and the Tony Beta 3 customer detector (server). Pure, dependency-free.
  */
@@ -17,19 +17,19 @@ export interface ContactCountry {
 // ponytail: national-number rules are length/leading-digit checks, not a full libphonenumber
 // numbering plan. Upgrade path: libphonenumber-js if per-range validation is needed.
 export const CONTACT_COUNTRIES: ContactCountry[] = [
-  { iso: "US", name: "United States", flag: "≡ƒç║≡ƒç╕", dial: "1", national: /^[2-9]\d{2}[2-9]\d{6}$/, trunk0: false, postal: /^\d{5}(-\d{4})?$/, postalExample: "90210 or 90210-1234" },
-  { iso: "CA", name: "Canada", flag: "≡ƒç¿≡ƒçª", dial: "1", national: /^[2-9]\d{2}[2-9]\d{6}$/, trunk0: false, postal: /^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i, postalExample: "K1A 0B1" },
-  { iso: "IN", name: "India", flag: "≡ƒç«≡ƒç│", dial: "91", national: /^[6-9]\d{9}$/, trunk0: true, postal: /^[1-9]\d{5}$/, postalExample: "411001" },
-  { iso: "GB", name: "United Kingdom", flag: "≡ƒç¼≡ƒçº", dial: "44", national: /^[1-9]\d{8,9}$/, trunk0: true, postal: /^[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}$/i, postalExample: "SW1A 1AA" },
-  { iso: "AU", name: "Australia", flag: "≡ƒçª≡ƒç║", dial: "61", national: /^[2-578]\d{8}$/, trunk0: true, postal: /^\d{4}$/, postalExample: "2000" },
-  { iso: "MX", name: "Mexico", flag: "≡ƒç▓≡ƒç╜", dial: "52", national: /^[1-9]\d{9}$/, trunk0: false, postal: /^\d{5}$/, postalExample: "06000" },
-  { iso: "DE", name: "Germany", flag: "≡ƒç⌐≡ƒç¬", dial: "49", national: /^[1-9]\d{9,10}$/, trunk0: true, postal: /^\d{5}$/, postalExample: "10115" },
-  { iso: "FR", name: "France", flag: "≡ƒç½≡ƒç╖", dial: "33", national: /^[1-9]\d{8}$/, trunk0: true, postal: /^\d{5}$/, postalExample: "75001" },
-  { iso: "AE", name: "UAE", flag: "≡ƒçª≡ƒç¬", dial: "971", national: /^[2-9]\d{8}$/, trunk0: true, postal: /^[A-Z0-9][A-Z0-9 -]{1,9}$/i, postalExample: "00000 (UAE has no postal codes)" },
-  { iso: "SG", name: "Singapore", flag: "≡ƒç╕≡ƒç¼", dial: "65", national: /^[3689]\d{7}$/, trunk0: false, postal: /^\d{6}$/, postalExample: "238823" },
-  { iso: "JP", name: "Japan", flag: "≡ƒç»≡ƒç╡", dial: "81", national: /^[1-9]\d{9}$/, trunk0: true, postal: /^\d{3}-?\d{4}$/, postalExample: "100-0001" },
-  { iso: "ES", name: "Spain", flag: "≡ƒç¬≡ƒç╕", dial: "34", national: /^[5-9]\d{8}$/, trunk0: false, postal: /^\d{5}$/, postalExample: "28001" },
-  { iso: "IT", name: "Italy", flag: "≡ƒç«≡ƒç╣", dial: "39", national: /^\d{9,10}$/, trunk0: false, postal: /^\d{5}$/, postalExample: "00100" }, // Italian landlines keep their leading 0
+  { iso: "US", name: "United States", flag: "🇺🇸", dial: "1", national: /^[2-9]\d{2}[2-9]\d{6}$/, trunk0: false, postal: /^\d{5}(-\d{4})?$/, postalExample: "90210 or 90210-1234" },
+  { iso: "CA", name: "Canada", flag: "🇨🇦", dial: "1", national: /^[2-9]\d{2}[2-9]\d{6}$/, trunk0: false, postal: /^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i, postalExample: "K1A 0B1" },
+  { iso: "IN", name: "India", flag: "🇮🇳", dial: "91", national: /^[6-9]\d{9}$/, trunk0: true, postal: /^[1-9]\d{5}$/, postalExample: "411001" },
+  { iso: "GB", name: "United Kingdom", flag: "🇬🇧", dial: "44", national: /^[1-9]\d{8,9}$/, trunk0: true, postal: /^[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}$/i, postalExample: "SW1A 1AA" },
+  { iso: "AU", name: "Australia", flag: "🇦🇺", dial: "61", national: /^[2-578]\d{8}$/, trunk0: true, postal: /^\d{4}$/, postalExample: "2000" },
+  { iso: "MX", name: "Mexico", flag: "🇲🇽", dial: "52", national: /^[1-9]\d{9}$/, trunk0: false, postal: /^\d{5}$/, postalExample: "06000" },
+  { iso: "DE", name: "Germany", flag: "🇩🇪", dial: "49", national: /^[1-9]\d{9,10}$/, trunk0: true, postal: /^\d{5}$/, postalExample: "10115" },
+  { iso: "FR", name: "France", flag: "🇫🇷", dial: "33", national: /^[1-9]\d{8}$/, trunk0: true, postal: /^\d{5}$/, postalExample: "75001" },
+  { iso: "AE", name: "UAE", flag: "🇦🇪", dial: "971", national: /^[2-9]\d{8}$/, trunk0: true, postal: /^[A-Z0-9][A-Z0-9 -]{1,9}$/i, postalExample: "00000 (UAE has no postal codes)" },
+  { iso: "SG", name: "Singapore", flag: "🇸🇬", dial: "65", national: /^[3689]\d{7}$/, trunk0: false, postal: /^\d{6}$/, postalExample: "238823" },
+  { iso: "JP", name: "Japan", flag: "🇯🇵", dial: "81", national: /^[1-9]\d{9}$/, trunk0: true, postal: /^\d{3}-?\d{4}$/, postalExample: "100-0001" },
+  { iso: "ES", name: "Spain", flag: "🇪🇸", dial: "34", national: /^[5-9]\d{8}$/, trunk0: false, postal: /^\d{5}$/, postalExample: "28001" },
+  { iso: "IT", name: "Italy", flag: "🇮🇹", dial: "39", national: /^\d{9,10}$/, trunk0: false, postal: /^\d{5}$/, postalExample: "00100" }, // Italian landlines keep their leading 0
   { iso: "BR", name: "Brazil", flag: "≡ƒçº≡ƒç╖", dial: "55", national: /^[1-9]\d{9,10}$/, trunk0: false, postal: /^\d{5}-?\d{3}$/, postalExample: "01310-100" },
   { iso: "ZA", name: "South Africa", flag: "≡ƒç┐≡ƒçª", dial: "27", national: /^[1-9]\d{8}$/, trunk0: true, postal: /^\d{4}$/, postalExample: "0001" },
 ];

@@ -1,0 +1,252 @@
+audit_original_sequence.ts(20,5): error TS2322: Type '() => Promise<{ items: { id: string; }[]; itemCount: number; provenance: "static_fallback"; }>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ items: { id: string; }[]; itemCount: number; provenance: "static_fallback"; }>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ items: { id: string; }[]; itemCount: number; provenance: "static_fallback"; }' is missing the following properties from type 'InventoryResult<InventoryItem[]>': remoteAttempted, remoteSucceeded
+audit_original_sequence.ts(41,9): error TS2322: Type '() => Promise<{ items: { id: string; }[]; itemCount: number; provenance: "static_fallback"; }>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ items: { id: string; }[]; itemCount: number; provenance: "static_fallback"; }>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ items: { id: string; }[]; itemCount: number; provenance: "static_fallback"; }' is missing the following properties from type 'InventoryResult<InventoryItem[]>': remoteAttempted, remoteSucceeded
+audit_test_c.ts(15,5): error TS2322: Type '() => Promise<{ items: { id: string; }[]; itemCount: number; provenance: "static_fallback"; }>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ items: { id: string; }[]; itemCount: number; provenance: "static_fallback"; }>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ items: { id: string; }[]; itemCount: number; provenance: "static_fallback"; }' is missing the following properties from type 'InventoryResult<InventoryItem[]>': remoteAttempted, remoteSucceeded
+scripts/test-car-guide.ts(138,5): error TS2345: Argument of type 'boolean | undefined' is not assignable to parameter of type 'boolean'.
+  Type 'undefined' is not assignable to type 'boolean'.
+scripts/test-car-guide.ts(145,5): error TS2345: Argument of type 'boolean | undefined' is not assignable to parameter of type 'boolean'.
+  Type 'undefined' is not assignable to type 'boolean'.
+scripts/test-car-guide.ts(151,5): error TS2345: Argument of type 'boolean | undefined' is not assignable to parameter of type 'boolean'.
+  Type 'undefined' is not assignable to type 'boolean'.
+scripts/test-car-guide.ts(172,5): error TS2345: Argument of type 'boolean | undefined' is not assignable to parameter of type 'boolean'.
+  Type 'undefined' is not assignable to type 'boolean'.
+scripts/verify-request-completion.ts(37,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(45,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(72,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(78,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(98,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(111,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(124,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(132,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(140,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(148,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(156,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(175,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(181,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(199,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(205,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(214,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(227,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+scripts/verify-request-completion.ts(233,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+src/app/(commercial)/[category]/[make]/[model]/[year]/page.tsx(28,13): error TS2339: Property 'length' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/[year]/page.tsx(31,20): error TS7053: Element implicitly has an 'any' type because expression of type '0' can't be used to index type 'InventoryResult<InventoryItem[]>'.
+  Property '0' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/[year]/page.tsx(32,21): error TS7053: Element implicitly has an 'any' type because expression of type '0' can't be used to index type 'InventoryResult<InventoryItem[]>'.
+  Property '0' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/[year]/page.tsx(63,13): error TS2339: Property 'length' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/[year]/page.tsx(66,20): error TS7053: Element implicitly has an 'any' type because expression of type '0' can't be used to index type 'InventoryResult<InventoryItem[]>'.
+  Property '0' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/[year]/page.tsx(67,21): error TS7053: Element implicitly has an 'any' type because expression of type '0' can't be used to index type 'InventoryResult<InventoryItem[]>'.
+  Property '0' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/[year]/page.tsx(193,26): error TS2339: Property 'length' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/[year]/page.tsx(193,41): error TS2339: Property 'length' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/[year]/page.tsx(197,22): error TS2339: Property 'length' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/[year]/page.tsx(199,26): error TS2339: Property 'map' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/[year]/page.tsx(199,31): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/app/(commercial)/[category]/[make]/[model]/page.tsx(27,13): error TS2339: Property 'length' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/page.tsx(30,20): error TS7053: Element implicitly has an 'any' type because expression of type '0' can't be used to index type 'InventoryResult<InventoryItem[]>'.
+  Property '0' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/page.tsx(31,21): error TS7053: Element implicitly has an 'any' type because expression of type '0' can't be used to index type 'InventoryResult<InventoryItem[]>'.
+  Property '0' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/page.tsx(55,13): error TS2339: Property 'length' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/page.tsx(58,20): error TS7053: Element implicitly has an 'any' type because expression of type '0' can't be used to index type 'InventoryResult<InventoryItem[]>'.
+  Property '0' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/page.tsx(59,21): error TS7053: Element implicitly has an 'any' type because expression of type '0' can't be used to index type 'InventoryResult<InventoryItem[]>'.
+  Property '0' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/page.tsx(187,26): error TS2339: Property 'length' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/page.tsx(191,22): error TS2339: Property 'length' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/page.tsx(193,26): error TS2339: Property 'map' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/[model]/page.tsx(193,31): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/app/(commercial)/[category]/[make]/page.tsx(26,13): error TS2339: Property 'length' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/page.tsx(29,20): error TS7053: Element implicitly has an 'any' type because expression of type '0' can't be used to index type 'InventoryResult<InventoryItem[]>'.
+  Property '0' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/page.tsx(52,13): error TS2339: Property 'length' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/page.tsx(55,20): error TS7053: Element implicitly has an 'any' type because expression of type '0' can't be used to index type 'InventoryResult<InventoryItem[]>'.
+  Property '0' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/page.tsx(171,26): error TS2339: Property 'length' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/page.tsx(175,22): error TS2339: Property 'length' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/page.tsx(177,26): error TS2339: Property 'map' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/app/(commercial)/[category]/[make]/page.tsx(177,31): error TS7006: Parameter 'item' implicitly has an 'any' type.
+src/app/parts/[id]/page.tsx(29,20): error TS2339: Property 'year' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(29,33): error TS2339: Property 'make' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(29,46): error TS2339: Property 'model' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(29,60): error TS2339: Property 'partName' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(29,93): error TS2339: Property 'id' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(30,47): error TS2339: Property 'year' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(30,60): error TS2339: Property 'make' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(30,73): error TS2339: Property 'model' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(30,87): error TS2339: Property 'partName' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(30,116): error TS2339: Property 'interchangeNumber' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(30,148): error TS2339: Property 'oemPartNumber' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(32,33): error TS2339: Property 'id' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(35,22): error TS2339: Property 'year' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(35,35): error TS2339: Property 'make' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(35,48): error TS2339: Property 'model' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(35,62): error TS2339: Property 'partName' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(36,47): error TS2339: Property 'partName' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(36,97): error TS2339: Property 'id' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(37,27): error TS2339: Property 'id' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(38,28): error TS2339: Property 'image' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(38,45): error TS2339: Property 'partName' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(68,24): error TS2339: Property 'categoryName' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(69,38): error TS2339: Property 'categorySlug' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(74,27): error TS2339: Property 'year' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(74,40): error TS2339: Property 'make' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(74,53): error TS2339: Property 'model' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(75,38): error TS2339: Property 'categorySlug' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(75,59): error TS2339: Property 'makeSlug' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(75,76): error TS2339: Property 'modelSlug' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(75,94): error TS2339: Property 'year' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(80,24): error TS2339: Property 'partName' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(81,44): error TS2339: Property 'id' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(87,23): error TS2339: Property 'year' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(87,36): error TS2339: Property 'make' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(87,49): error TS2339: Property 'model' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(87,63): error TS2339: Property 'partName' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(88,35): error TS2339: Property 'image' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(89,27): error TS2339: Property 'fitmentNotes' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(90,19): error TS2339: Property 'id' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(91,19): error TS2339: Property 'oemPartNumber' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(94,22): error TS2339: Property 'make' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(99,41): error TS2339: Property 'id' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(101,23): error TS2339: Property 'price' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(103,18): error TS2339: Property 'availability' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(107,26): error TS2339: Property 'warranty' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(121,61): error TS2339: Property 'makeSlug' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(121,76): error TS2339: Property 'id' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(135,32): error TS2339: Property 'categorySlug' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(136,19): error TS2339: Property 'categoryName' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(140,28): error TS2339: Property 'categorySlug' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(140,49): error TS2339: Property 'makeSlug' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(140,66): error TS2339: Property 'modelSlug' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(140,84): error TS2339: Property 'year' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(143,19): error TS2339: Property 'year' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(143,31): error TS2339: Property 'make' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(143,43): error TS2339: Property 'model' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(146,70): error TS2339: Property 'id' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(158,29): error TS2339: Property 'image' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(159,29): error TS2339: Property 'partName' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(166,25): error TS2339: Property 'categoryName' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(169,25): error TS2339: Property 'availability' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(174,89): error TS2339: Property 'id' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(175,42): error TS2339: Property 'interchangeNumber' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(189,78): error TS2339: Property 'year' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(189,90): error TS2339: Property 'make' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(189,102): error TS2339: Property 'model' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(190,25): error TS2339: Property 'trim' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(190,99): error TS2339: Property 'trim' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(195,87): error TS2339: Property 'interchangeNumber' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(196,88): error TS2339: Property 'oemPartNumber' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(199,23): error TS2339: Property 'engineCode' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(202,74): error TS2339: Property 'engineCode' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(206,23): error TS2339: Property 'transmissionCode' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(209,74): error TS2339: Property 'transmissionCode' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(215,78): error TS2339: Property 'donorVehicle' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(216,81): error TS2339: Property 'donorVin' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(221,68): error TS2339: Property 'donorMileage' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(226,74): error TS2339: Property 'condition' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(234,25): error TS2339: Property 'fitmentNotes' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(246,55): error TS2339: Property 'warranty' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(251,55): error TS2339: Property 'shipping' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(266,33): error TS2339: Property 'id' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(269,23): error TS2339: Property 'year' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(269,35): error TS2339: Property 'make' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(269,47): error TS2339: Property 'model' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(269,60): error TS2339: Property 'partName' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(278,25): error TS2339: Property 'priceFormatted' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(295,87): error TS2339: Property 'id' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(309,32): error TS2339: Property 'year' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(310,32): error TS2339: Property 'make' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(311,33): error TS2339: Property 'model' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(312,39): error TS2339: Property 'partName' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(312,64): error TS2339: Property 'id' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/app/parts/[id]/page.tsx(322,31): error TS2339: Property 'make' does not exist on type 'InventoryResult<InventoryItem | null>'.
+src/lib/nhtsa/nhtsaService.ts(411,15): error TS2339: Property 'length' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/lib/nhtsa/nhtsaService.ts(415,56): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(...items: ConcatArray<InventoryItem>[]): InventoryItem[]', gave the following error.
+    Argument of type 'InventoryResult<InventoryItem[]>' is not assignable to parameter of type 'ConcatArray<InventoryItem>'.
+      Type 'InventoryResult<InventoryItem[]>' is missing the following properties from type 'ConcatArray<InventoryItem>': length, join, slice
+  Overload 2 of 2, '(...items: (InventoryItem | ConcatArray<InventoryItem>)[]): InventoryItem[]', gave the following error.
+    Argument of type 'InventoryResult<InventoryItem[]>' is not assignable to parameter of type 'InventoryItem | ConcatArray<InventoryItem>'.
+src/lib/nhtsa/nhtsaService.ts(421,27): error TS2339: Property 'length' does not exist on type 'InventoryResult<InventoryItem[]>'.
+src/lib/nhtsa/nhtsaService.ts(595,24): error TS2304: Cannot find name 'decoded'.
+src/lib/nhtsa/nhtsaService.ts(596,10): error TS2304: Cannot find name 'decoded'.
+src/lib/tony_beta3/chat.check.ts(31,7): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+src/lib/tony_beta3/chat.check.ts(190,5): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+src/lib/tony_beta3/contact.check.ts(64,47): error TS2345: Argument of type '{ sessionId: string; sessionRepository: SessionRepository; customerRequestRepository: CustomerRequestRepository; inventoryLookup: () => Promise<...>; seed: number; }' is not assignable to parameter of type 'ChatOptions'.
+  The types returned by 'inventoryLookup(...)' are incompatible between these types.
+    Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+      Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+src/lib/tony_beta3/contact.check.ts(65,53): error TS2345: Argument of type '{ sessionId: string; sessionRepository: SessionRepository; customerRequestRepository: CustomerRequestRepository; inventoryLookup: () => Promise<...>; seed: number; }' is not assignable to parameter of type 'ChatOptions'.
+  The types returned by 'inventoryLookup(...)' are incompatible between these types.
+    Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+      Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+src/lib/tony_beta3/contact.check.ts(68,32): error TS2345: Argument of type '{ sessionId: string; sessionRepository: SessionRepository; customerRequestRepository: CustomerRequestRepository; inventoryLookup: () => Promise<...>; seed: number; }' is not assignable to parameter of type 'ChatOptions'.
+  The types returned by 'inventoryLookup(...)' are incompatible between these types.
+    Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+      Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+src/lib/tony_beta3/customer_detector.ts(146,23): error TS2802: Type 'RegExpStringIterator<RegExpExecArray>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+src/lib/tony_beta3/database/customer_request_repository.ts(89,26): error TS2802: Type 'MapIterator<CustomerRequestRecord>' can only be iterated through when using the '--downlevelIteration' flag or with a '--target' of 'es2015' or higher.
+src/lib/tony_beta3/persistence.check.ts(83,7): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+src/lib/tony_beta3/persistence.check.ts(104,9): error TS2322: Type '() => Promise<{ id: string; }[]>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ id: string; }[]>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ id: string; }[]' is missing the following properties from type 'InventoryResult<InventoryItem[]>': items, provenance, remoteAttempted, remoteSucceeded, itemCount
+src/lib/tony_beta3/state-search.check.ts(93,9): error TS2322: Type '(categorySlug: string, makeSlug: string, modelSlug?: string | undefined, year?: string | number | undefined) => Promise<{ items: { id: string; }[]; provenance: "static_fallback"; itemCount: number; remoteAttempted: false; remoteSucceeded: true; }>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ items: { id: string; }[]; provenance: "static_fallback"; itemCount: number; remoteAttempted: false; remoteSucceeded: true; }>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ items: { id: string; }[]; provenance: "static_fallback"; itemCount: number; remoteAttempted: false; remoteSucceeded: true; }' is not assignable to type 'InventoryResult<InventoryItem[]>'.
+      Types of property 'items' are incompatible.
+        Type '{ id: string; }[]' is not assignable to type 'InventoryItem[]'.
+          Type '{ id: string; }' is missing the following properties from type 'InventoryItem': partName, categorySlug, categoryName, year, and 17 more.
+src/lib/tony_beta3/state-search.check.ts(180,9): error TS2322: Type '(categorySlug: string, makeSlug: string, modelSlug?: string | undefined, year?: string | number | undefined) => Promise<{ items: { id: string; }[]; provenance: "static_fallback"; itemCount: number; remoteAttempted: false; remoteSucceeded: true; }>' is not assignable to type 'InventoryLookup'.
+  Type 'Promise<{ items: { id: string; }[]; provenance: "static_fallback"; itemCount: number; remoteAttempted: false; remoteSucceeded: true; }>' is not assignable to type 'Promise<InventoryResult<InventoryItem[]>>'.
+    Type '{ items: { id: string; }[]; provenance: "static_fallback"; itemCount: number; remoteAttempted: false; remoteSucceeded: true; }' is not assignable to type 'InventoryResult<InventoryItem[]>'.
+      Types of property 'items' are incompatible.
+        Type '{ id: string; }[]' is not assignable to type 'InventoryItem[]'.
+          Type '{ id: string; }' is missing the following properties from type 'InventoryItem': partName, categorySlug, categoryName, year, and 17 more.

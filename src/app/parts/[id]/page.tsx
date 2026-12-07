@@ -19,7 +19,8 @@ interface PartDetailPageProps {
 }
 
 export async function generateMetadata({ params }: PartDetailPageProps): Promise<Metadata> {
-  const item = await getInventoryById(params.id);
+  const inventoryResult = await getInventoryById(params.id);
+  const item = inventoryResult.items;
 
   if (!item) {
     notFound();
@@ -41,7 +42,8 @@ export async function generateMetadata({ params }: PartDetailPageProps): Promise
 }
 
 export default async function PartDetailPage({ params }: PartDetailPageProps) {
-  const item = await getInventoryById(params.id);
+  const inventoryResult = await getInventoryById(params.id);
+  const item = inventoryResult.items;
 
   if (!item) {
     notFound();

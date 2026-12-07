@@ -17,6 +17,8 @@ export function createContext(): ConversationContext {
     part: null,
     details: {},
     pending_confirmation: null,
+    pending_field: null,
+    conversation_stage: "vehicle",
   };
 }
 
@@ -49,6 +51,11 @@ export function updateContext(
     }
     if (currentContext.pending_confirmation && typeof currentContext.pending_confirmation === "object") {
       context.pending_confirmation = { ...currentContext.pending_confirmation };
+    }
+    context.pending_field = currentContext.pending_field || null;
+    context.conversation_stage = currentContext.conversation_stage || "vehicle";
+    if (currentContext.customer && typeof currentContext.customer === "object") {
+      context.customer = { ...currentContext.customer };
     }
   }
 
@@ -135,6 +142,8 @@ export function updateContext(
       if (!repo.isModelCompatible(currentMfg, currentMod)) {
         context.vehicle.model = null;
       }
+    } else if (!currentMfg && currentMod) {
+      context.vehicle.manufacturer = repo.findUniqueManufacturerForModel(currentMod);
     }
 
     context.pending_confirmation = resultState.pending_confirmation || null;
@@ -167,6 +176,8 @@ export function updateContext(
       if (!repo.isModelCompatible(currentMfg, currentMod)) {
         context.vehicle.model = null;
       }
+    } else if (!currentMfg && currentMod) {
+      context.vehicle.manufacturer = repo.findUniqueManufacturerForModel(currentMod);
     }
 
     context.pending_confirmation = resultState.pending_confirmation || null;

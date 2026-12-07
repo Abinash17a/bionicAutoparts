@@ -28,6 +28,13 @@ export interface SessionState {
   details?: Record<string, unknown>;
   missing_fields?: string[];
   pending_confirmation?: Record<string, unknown> | null;
+  pending_field?: string | null;
+  conversation_stage?: string;
+  last_search?: {
+    key: string;
+    status: string;
+    count: number;
+  } | null;
   status?: string;
   reply?: string;
 }
@@ -41,6 +48,12 @@ export interface ChatResponseBody {
   action?: string;
   category?: string;
   inference_time_seconds?: number;
+  inventory?: {
+    status: string;
+    count: number;
+    category?: string;
+  } | null;
+  persistence_error?: boolean;
 }
 
 export interface ResetRequestBody {

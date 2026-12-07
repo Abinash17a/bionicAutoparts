@@ -22,13 +22,26 @@ export const STOP_WORDS: Set<string> = new Set([
   "model", "make", "year", "type", "piece",
 ]);
 
+export function canonicalizeVehicleAliases(text: string): string {
+  return text.replace(/\bf(?:\s|-)?150\b/g, "f-150");
+}
+
+/**
+ * Validates a VIN format (17 alphanumeric characters, excluding I, O, Q).
+ */
+export function isValidVin(vin: string | null | undefined): boolean {
+  if (!vin || typeof vin !== 'string') return false;
+  return /^[A-HJ-NPR-Z0-9]{17}$/.test(vin.toUpperCase());
+}
+
 export function detectEntities(
   message: string | null | undefined,
   repository?: CatalogRepository | null
 ): DetectionResult {
   const rawMessage = message == null ? "" : String(message);
   const normalized = normalizeText(rawMessage);
-  const tokens = normalized ? normalized.split(" ") : [];
+  const matchingText = canonicalizeVehicleAliases(normalized);
+  const tokens = matchingText ? matchingText.split(" ") : [];
 
   const repo = repository || getRepository();
   const matchedIndices: Set<number> = new Set();
@@ -118,6 +131,14 @@ export function detectEntities(
     }
   }
 
+  if (!mfgVal && modelVal) {
+    const inferredManufacturer = repo.findUniqueManufacturerForModel(modelVal);
+    if (inferredManufacturer) {
+      mfgVal = inferredManufacturer;
+      mfgConf = 1.0;
+    }
+  }
+
   // 5. Part detection (exact + fuzzy against parts + part_synonyms)
   let partVal: string | null = null;
   let partConf: number = 0.0;
@@ -138,7 +159,7 @@ export function detectEntities(
     }
   }
 
-  // Identify unrecognized substantive tokens
+  // Identify unrecognized substantive tokens (even if part fallback used some)
   const unrecognizedTokens = tokens.filter((tok, i) => {
     return (
       !matchedIndices.has(i) &&
@@ -148,6 +169,37 @@ export function detectEntities(
     );
   });
 
+  // Fallback: if no part was found in the catalog, use unrecognized
+  // substantive tokens as the part value. This ensures that user-specified
+  // parts (e.g., exotic or custom parts not in the static catalog) are still
+  // captured and not lost.
+  // Join consecutive unrecognized tokens to form multi-word part names
+  // (e.g., "flux capacitor" rather than just "flux").
+  // Only trigger when vehicle entities are present, so names like
+  // "Tony Test" aren't misclassified as parts during name extraction.
+  // Use HIGH_CONFIDENCE_THRESHOLD (0.90) so the confirmation engine
+  // automatically accepts the user-specified part.
+  if (!partVal && unrecognizedTokens.length > 0 && (mfgVal || modelVal || yearVal)) {
+    partVal = unrecognizedTokens.join(" ");
+    partConf = 0.9;
+  }
+
+  // VIN detection (17-character alphanumeric, standard format)
+  const vinMatch = rawMessage.match(/\b([A-HJ-NPR-Z0-9]{17})\b/i);
+  const vinVal = vinMatch ? vinMatch[1].toUpperCase() : null;
+
+  // Engine detection (e.g., "5.0L", "3.5L", "V8", "V6", "2.0T", "EcoBoost")
+  const engineMatch = rawMessage.match(/\b(\d+\.\d+[LT]|V[68]|EcoBoost|Turbo|Hybrid)\b/i);
+  const engineVal = engineMatch ? engineMatch[1].toUpperCase() : null;
+
+  // Drivetrain detection (4x4, AWD, FWD, RWD, 4WD)
+  const drivetrainMatch = rawMessage.match(/\b(4x4|AWD|FWD|RWD|4WD)\b/i);
+  const drivetrainVal = drivetrainMatch ? drivetrainMatch[1].toUpperCase() : null;
+
+  // Trim detection (common trim levels)
+  const trimMatch = rawMessage.match(/\b(XLT|Lariat|Platinum|Limited|King Ranch|Raptor|STX|XL|Sport|Premium|Base|S|SE|SEL|Titanium)\b/i);
+  const trimVal = trimMatch ? trimMatch[1].toUpperCase() : null;
+
   return {
     original_text: rawMessage,
     normalized_text: normalized,
@@ -156,6 +208,10 @@ export function detectEntities(
       model: modelVal,
       year: yearVal,
       part: partVal,
+      vin: vinVal,
+      engine: engineVal,
+      drivetrain: drivetrainVal,
+      trim: trimVal,
       details: detailsVal,
       unrecognized_tokens: unrecognizedTokens,
     },

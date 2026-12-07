@@ -1,10 +1,10 @@
 // src/lib/inventory/inventoryRepository.ts
 /**
  * Inventory Repository Abstraction Layer
- * 
+ *
  * Acts as the single source of truth for inventory and taxonomy queries across all
  * commercial routes, product pages, sitemaps, and search components.
- * 
+ *
  * Production-ready: Interfaces directly with Supabase PostgreSQL database
  * while maintaining graceful fallback to verified in-memory dataset during build/offline times.
  */
@@ -24,6 +24,40 @@ import { supabaseAdmin } from '../supabase/admin';
 export type { InventoryItem, CategoryMeta };
 export { mapPartToCategorySlug, toSlug, formatSlugToName };
 export { CATEGORIES };
+
+/**
+ * Provenance of an inventory lookup result.
+ * Allows callers to distinguish authoritative remote data from static fallback.
+ */
+export type InventoryProvenance =
+  | 'remote_authoritative'      // Remote query succeeded with rows
+  | 'remote_authoritative_empty' // Remote query succeeded with zero rows
+  | 'remote_missing_credentials' // Supabase credentials not configured
+  | 'remote_failure'            // Remote query threw/failed
+  | 'static_fallback'           // Static data returned with rows
+  | 'static_fallback_empty';    // Static data returned with zero rows
+
+/**
+ * Structured result of an inventory lookup with full provenance.
+ */
+export interface InventoryResult<T = InventoryItem[]> {
+  items: T;
+  provenance: InventoryProvenance;
+  error?: string;
+  remoteAttempted: boolean;
+  remoteSucceeded: boolean;
+  itemCount: number;
+}
+
+/**
+ * Checks if Supabase is configured and available.
+ */
+function isSupabaseConfigured(): boolean {
+  return Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+    (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)
+  );
+}
 
 export interface Make {
   slug: string;
@@ -149,12 +183,25 @@ function mapPartRowToInventoryItem(row: any): InventoryItem {
 
 /**
  * Retrieve an individual inventory item by its unique stock ID.
- * Returns null if the item is not found.
+ * Returns a structured result with provenance information.
  */
-export async function getInventoryById(id: string): Promise<InventoryItem | null> {
-  if (!id) return null;
+export async function getInventoryById(id: string): Promise<InventoryResult<InventoryItem | null>> {
+  if (!id) {
+    return {
+      items: null,
+      provenance: 'static_fallback_empty',
+      remoteAttempted: false,
+      remoteSucceeded: false,
+      itemCount: 0,
+    };
+  }
 
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL && (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)) {
+  const remoteConfigured = isSupabaseConfigured();
+  let remoteAttempted = false;
+  let remoteError: string | undefined;
+
+  if (remoteConfigured) {
+    remoteAttempted = true;
     try {
       const { data, error } = await supabaseAdmin
         .from('parts')
@@ -163,25 +210,64 @@ export async function getInventoryById(id: string): Promise<InventoryItem | null
         .maybeSingle();
 
       if (!error && data) {
-        return mapPartRowToInventoryItem(data);
+        return {
+          items: mapPartRowToInventoryItem(data),
+          provenance: 'remote_authoritative',
+          remoteAttempted: true,
+          remoteSucceeded: true,
+          itemCount: 1,
+        };
       }
+      // data is null - remote succeeded but no matching row
+      return {
+        items: null,
+        provenance: 'remote_authoritative_empty',
+        remoteAttempted: true,
+        remoteSucceeded: true,
+        itemCount: 0,
+      };
     } catch (err) {
-      console.warn('Supabase getInventoryById fallback:', err);
+      remoteError = err instanceof Error ? err.message : 'Unknown error';
+      console.warn('Supabase getInventoryById error:', err);
+      // Fall through to static fallback
     }
   }
 
+  // Static fallback
   const item = INVENTORY_ITEMS.find((item) => item.id.toLowerCase() === id.trim().toLowerCase());
-  return item ? { ...item } : null;
+  const found = item ? { ...item } : null;
+
+  return {
+    items: found,
+    provenance: found ? 'static_fallback' : 'static_fallback_empty',
+    error: remoteConfigured ? remoteError : 'Remote credentials not configured',
+    remoteAttempted,
+    remoteSucceeded: false,
+    itemCount: found ? 1 : 0,
+  };
 }
 
 /**
  * Retrieve all active inventory items within a category.
- * Returns an empty array if no items match.
+ * Returns a structured result with provenance information.
  */
-export async function getInventoryByCategory(categorySlug: string): Promise<InventoryItem[]> {
-  if (!categorySlug) return [];
+export async function getInventoryByCategory(categorySlug: string): Promise<InventoryResult<InventoryItem[]>> {
+  if (!categorySlug) {
+    return {
+      items: [],
+      provenance: 'static_fallback_empty',
+      remoteAttempted: false,
+      remoteSucceeded: false,
+      itemCount: 0,
+    };
+  }
 
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL && (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)) {
+  const remoteConfigured = isSupabaseConfigured();
+  let remoteAttempted = false;
+  let remoteError: string | undefined;
+
+  if (remoteConfigured) {
+    remoteAttempted = true;
     try {
       let query = supabaseAdmin.from('parts').select(PART_SELECT_QUERY);
       if (categorySlug !== 'used-auto-parts') {
@@ -189,39 +275,84 @@ export async function getInventoryByCategory(categorySlug: string): Promise<Inve
       }
 
       const { data, error } = await query;
-      if (!error && data && data.length > 0) {
-        return data.map(mapPartRowToInventoryItem);
+      if (!error && data) {
+        const items = data.map(mapPartRowToInventoryItem);
+        const provenance = items.length > 0 ? 'remote_authoritative' : 'remote_authoritative_empty';
+
+        return {
+          items,
+          provenance,
+          remoteAttempted: true,
+          remoteSucceeded: true,
+          itemCount: items.length,
+        };
       }
+      // data is null or empty - remote succeeded but no matching rows
+      return {
+        items: [],
+        provenance: 'remote_authoritative_empty',
+        remoteAttempted: true,
+        remoteSucceeded: true,
+        itemCount: 0,
+      };
     } catch (err) {
-      console.warn('Supabase getInventoryByCategory fallback:', err);
+      remoteError = err instanceof Error ? err.message : 'Unknown error';
+      console.warn('Supabase getInventoryByCategory error:', err);
+      // Fall through to static fallback
     }
   }
 
-  if (categorySlug === 'used-auto-parts') {
-    return [...INVENTORY_ITEMS];
-  }
-  return INVENTORY_ITEMS.filter((item) => item.categorySlug === categorySlug).map((i) => ({ ...i }));
+  // Static fallback
+  const fallbackItems = categorySlug === 'used-auto-parts'
+    ? [...INVENTORY_ITEMS]
+    : INVENTORY_ITEMS.filter((item) => item.categorySlug === categorySlug).map((i) => ({ ...i }));
+
+  const provenance = fallbackItems.length > 0
+    ? 'static_fallback'
+    : 'static_fallback_empty';
+
+  return {
+    items: fallbackItems,
+    provenance,
+    error: remoteConfigured ? remoteError : 'Remote credentials not configured',
+    remoteAttempted,
+    remoteSucceeded: false,
+    itemCount: fallbackItems.length,
+  };
 }
 
 /**
  * Retrieve inventory filtered by vehicle hierarchy (category, make, model, year).
  * Any filter can be applied progressively.
- * Returns an empty array if no items match.
+ * Returns a structured result with provenance information.
  */
 export async function getInventoryByVehicle(
   categorySlug: string,
   makeSlug: string,
   modelSlug?: string,
   year?: number | string
-): Promise<InventoryItem[]> {
-  if (!categorySlug || !makeSlug) return [];
+): Promise<InventoryResult<InventoryItem[]>> {
+  if (!categorySlug || !makeSlug) {
+    return {
+      items: [],
+      provenance: 'static_fallback_empty',
+      remoteAttempted: false,
+      remoteSucceeded: false,
+      itemCount: 0,
+    };
+  }
 
   const targetCategory = categorySlug.toLowerCase();
   const targetMake = makeSlug.toLowerCase();
   const targetModel = modelSlug ? modelSlug.toLowerCase() : undefined;
   const targetYear = year !== undefined && year !== null && year !== '' ? String(year) : undefined;
 
-  if (process.env.NEXT_PUBLIC_SUPABASE_URL && (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)) {
+  const remoteConfigured = isSupabaseConfigured();
+  let remoteAttempted = false;
+  let remoteError: string | undefined;
+
+  if (remoteConfigured) {
+    remoteAttempted = true;
     try {
       let query = supabaseAdmin.from('parts').select(PART_SELECT_QUERY);
       if (targetCategory !== 'used-auto-parts') {
@@ -229,7 +360,7 @@ export async function getInventoryByVehicle(
       }
 
       const { data, error } = await query;
-      if (!error && data && data.length > 0) {
+      if (!error && data) {
         const items = data.map(mapPartRowToInventoryItem);
         const filtered = items.filter((item) => {
           const makeMatches = item.makeSlug.toLowerCase() === targetMake;
@@ -238,20 +369,54 @@ export async function getInventoryByVehicle(
           return makeMatches && modelMatches && yearMatches;
         });
 
-        if (filtered.length > 0) return filtered;
+        const provenance = filtered.length > 0
+          ? 'remote_authoritative'
+          : 'remote_authoritative_empty';
+
+        return {
+          items: filtered,
+          provenance,
+          remoteAttempted: true,
+          remoteSucceeded: true,
+          itemCount: filtered.length,
+        };
       }
+      // data is null or empty - remote succeeded but no matching rows
+      return {
+        items: [],
+        provenance: 'remote_authoritative_empty',
+        remoteAttempted: true,
+        remoteSucceeded: true,
+        itemCount: 0,
+      };
     } catch (err) {
-      console.warn('Supabase getInventoryByVehicle fallback:', err);
+      remoteError = err instanceof Error ? err.message : 'Unknown error';
+      console.warn('Supabase getInventoryByVehicle error:', err);
+      // Fall through to static fallback
     }
   }
 
-  return INVENTORY_ITEMS.filter((item) => {
+  // Static fallback
+  const fallbackItems = INVENTORY_ITEMS.filter((item) => {
     const categoryMatches = targetCategory === 'used-auto-parts' || item.categorySlug === targetCategory;
     const makeMatches = item.makeSlug.toLowerCase() === targetMake;
     const modelMatches = !targetModel || item.modelSlug.toLowerCase() === targetModel;
     const yearMatches = !targetYear || String(item.year) === targetYear;
     return categoryMatches && makeMatches && modelMatches && yearMatches;
   }).map((i) => ({ ...i }));
+
+  const provenance = fallbackItems.length > 0
+    ? 'static_fallback'
+    : 'static_fallback_empty';
+
+  return {
+    items: fallbackItems,
+    provenance,
+    error: remoteConfigured ? remoteError : 'Remote credentials not configured',
+    remoteAttempted,
+    remoteSucceeded: false,
+    itemCount: fallbackItems.length,
+  };
 }
 
 /**
@@ -260,7 +425,8 @@ export async function getInventoryByVehicle(
 export async function getActiveMakes(categorySlug: string): Promise<Make[]> {
   if (!categorySlug) return [];
 
-  const items = await getInventoryByCategory(categorySlug);
+  const result = await getInventoryByCategory(categorySlug);
+  const items = result.items || [];
   const makesMap = new Map<string, Make>();
   for (const item of items) {
     if (!makesMap.has(item.makeSlug)) {
@@ -280,7 +446,8 @@ export async function getActiveMakes(categorySlug: string): Promise<Make[]> {
 export async function getActiveModels(categorySlug: string, makeSlug: string): Promise<Model[]> {
   if (!categorySlug || !makeSlug) return [];
 
-  const items = await getInventoryByCategory(categorySlug);
+  const result = await getInventoryByCategory(categorySlug);
+  const items = result.items || [];
   const targetMake = makeSlug.toLowerCase();
 
   const modelsMap = new Map<string, Model>();
@@ -309,7 +476,8 @@ export async function getActiveYears(
 ): Promise<number[]> {
   if (!categorySlug || !makeSlug || !modelSlug) return [];
 
-  const items = await getInventoryByCategory(categorySlug);
+  const result = await getInventoryByCategory(categorySlug);
+  const items = result.items || [];
   const targetMake = makeSlug.toLowerCase();
   const targetModel = modelSlug.toLowerCase();
 

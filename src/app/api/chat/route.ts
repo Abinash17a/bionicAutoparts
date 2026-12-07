@@ -25,6 +25,9 @@ export async function POST(req: Request) {
             part: data.part || null,
             details: data.details || {},
             pending_confirmation: data.pending_confirmation || null,
+            pending_field: data.pending_field || null,
+            conversation_stage: data.conversation_stage || "vehicle",
+            last_search: data.last_search || null,
             customer: data.customer || undefined,
           } as ConversationContext;
         }
@@ -52,17 +55,25 @@ export async function POST(req: Request) {
       part: ctx?.part || null,
       details: ctx?.details || {},
       pending_confirmation: ctx?.pending_confirmation || null,
+      pending_field: ctx?.pending_field || null,
+      conversation_stage: ctx?.conversation_stage || "vehicle",
       status: "in_progress",
     };
 
+    const partial = Boolean(
+      chatOutput.persistence_error ||
+      chatOutput.category === "ERROR"
+    );
+
     const responsePayload = {
-      status: "success",
+      status: partial ? "partial" : "success",
       session_id: sessionId || chatOutput.session_id || null,
       reply: chatOutput.reply,
       context: chatOutput.context,
       extracted_data: extractedData,
       action: chatOutput.action,
       category: chatOutput.category,
+      persistence_error: Boolean(chatOutput.persistence_error),
     };
 
     // Progressive Firebase save — separate QuinBot namespace: quinbot_sessions/{sessionId}
@@ -118,6 +129,9 @@ async function saveToFirebase(
       part: extracted.part || null,
       details: extracted.details || null,
       customer: extracted.customer || null,
+      pending_field: extracted.pending_field || null,
+      conversation_stage: extracted.conversation_stage || "vehicle",
+      last_search: extracted.last_search || null,
       status: extracted.status || "in_progress",
       action: botResponse.action || null,
       category: botResponse.category || null,

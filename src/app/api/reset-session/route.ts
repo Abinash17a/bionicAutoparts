@@ -7,8 +7,15 @@ export async function POST(req: Request) {
     const sessionId = (body.session_id || body.sessionId || "").trim();
     const isTestMode = process.env.USA_AUTOPARTSBOT_TEST_MODE === "true";
 
+    if (!sessionId) {
+      return NextResponse.json(
+        { reset: false, error: "Session ID is required" },
+        { status: 400 }
+      );
+    }
+
     // Update Firebase session status to reset only when NOT in test mode
-    if (!isTestMode && sessionId) {
+    if (!isTestMode) {
       try {
         const { db } = await import("../../lib/firebase");
         const { doc, setDoc, serverTimestamp } = await import("firebase/firestore");
@@ -25,20 +32,25 @@ export async function POST(req: Request) {
 
     // Directly delete session in Tony Beta 3 repository (usaautopartsbot_chat_sessions)
     let deleted = false;
-    if (sessionId) {
-      try {
-        deleted = await getSessionRepository().deleteSession(sessionId);
-      } catch (err) {
-        console.error("[Reset API] Session deletion error:", err);
-      }
+    let deleteError: string | null = null;
+    try {
+      deleted = await getSessionRepository().deleteSession(sessionId);
+    } catch (err: any) {
+      deleteError = err?.message || "Failed to delete session";
+      console.error("[Reset API] Session deletion error:", err);
     }
 
     return NextResponse.json({
-      reset: true,
+      reset: !deleteError,
       session_id: sessionId,
       deleted,
+      ...(deleteError ? { error: deleteError } : {}),
     });
-  } catch {
-    return NextResponse.json({ reset: true });
+  } catch (err: any) {
+    console.error("[Reset API] Unexpected reset error:", err);
+    return NextResponse.json(
+      { reset: false, error: err?.message || "Internal server error during session reset" },
+      { status: 500 }
+    );
   }
 }

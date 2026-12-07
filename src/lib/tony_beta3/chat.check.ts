@@ -24,7 +24,12 @@ async function convo(...messages: string[]) {
   const sessionId = `check-${++n}`;
   const out = [];
   for (const m of messages) {
-    const r = await chat(m, { sessionId, sessionRepository, customerRequestRepository, seed: 0 });
+    const r = await chat(m, {
+      sessionId,
+      sessionRepository,
+      customerRequestRepository,
+      seed: 0,
+    });
     console.log(`  user: ${m}\n  tony: [${r.category}] ${r.reply}`);
     out.push(r);
   }

@@ -4,6 +4,7 @@
 
 import { evaluateConfirmation } from "./confirmation";
 import { createContext, updateContext } from "./context";
+import { detectEntities, isValidVin } from "./detector";
 import {
   detectCustomer,
   isCustomerComplete,
@@ -17,8 +18,13 @@ import {
 } from "./database/customer_request_repository";
 import { CatalogRepository, getRepository } from "./database/repository";
 import { getSessionRepository, SessionRepository } from "./database/session_repository";
-import { determineResponseCategory, generateResponse } from "./response";
-import { ChatOutput, ConversationContext, CustomerContext } from "./types";
+import { generateResponse } from "./response";
+import {
+  ChatOutput,
+  ConversationContext,
+  CustomerContext,
+  PendingField,
+} from "./types";
 
 export interface ChatOptions {
   context?: ConversationContext | null;
@@ -31,6 +37,39 @@ export interface ChatOptions {
   customerRequestRepository?: CustomerRequestRepository | null;
   seed?: number | null;
 }
+
+function getMissingVehicleField(context: ConversationContext): PendingField | null {
+  if (!context.vehicle.manufacturer) return "manufacturer";
+  if (!context.vehicle.model) return "model";
+  if (context.vehicle.year == null) return "year";
+  if (!context.part) return "part";
+  return null;
+}
+
+function wasPendingFieldAnswered(
+  field: PendingField | null | undefined,
+  detection: ReturnType<typeof detectEntities>,
+  confirmation: ReturnType<typeof evaluateConfirmation>,
+  customer: CustomerContext,
+  context: ConversationContext
+): boolean {
+  if (!field) return true;
+  if (field === "customer_name") return isValidName(customer.name);
+  if (field === "phone") return isValidPhone(customer.phone);
+  if (field === "zip") return isValidZip(customer.zip);
+  if (field === "vin") return Boolean(detection.entities.vin && isValidVin(detection.entities.vin));
+  if (field === "engine") return Boolean(detection.entities.engine);
+  if (field === "drivetrain") return Boolean(detection.entities.drivetrain);
+  if (field === "trim") return Boolean(detection.entities.trim);
+  if (field === "manufacturer") return Boolean(context.vehicle.manufacturer && (detection.entities.manufacturer || context.vehicle.manufacturer));
+  if (field === "model") return Boolean(context.vehicle.model && (detection.entities.model || context.vehicle.model));
+  if (field === "year") return context.vehicle.year != null;
+  if (field === "part") return Boolean(context.part && (detection.entities.part || context.part));
+  if (confirmation.action === "accept" && confirmation.field === field) return true;
+
+  return false;
+}
+
 
 export async function chat(
   message: string | null | undefined,
@@ -46,7 +85,7 @@ export async function chat(
   const explicitContext = options?.context || null;
   const seed = options?.seed ?? null;
 
-  // 1. Resolve Session Context (Stage 6) if sessionId is provided
+  // 1. Resolve one server-authoritative session when available.
   let currentCtx: ConversationContext;
   if (sessionId) {
     const sessionRecord = await sessionRepo.getSession(sessionId);
@@ -59,23 +98,31 @@ export async function chat(
     currentCtx = explicitContext ? JSON.parse(JSON.stringify(explicitContext)) : createContext();
   }
 
-  // 2. Extract customer contact info (name / phone / ZIP) and strip it from the text
-  //    passed to vehicle/part detection so digits and names aren't misread as vehicle data.
+  const previousPendingField = currentCtx.pending_field || null;
+  const askingForName =
+    currentCtx.conversation_stage === "contact" &&
+    currentCtx.pending_field === "customer_name";
+
+  // 2. Strip contact values only during the explicit contact stage.
   const prevCustomer = currentCtx.customer || {
     name: options?.customerName || null,
     phone: options?.phone || null,
     zip: null,
   };
-  const askingForName = determineResponseCategory(currentCtx, "", null) === "ASK_NAME";
-  const { customer: found, remaining: vehicleMsg } = detectCustomer(rawMsg, askingForName);
-  // Newly supplied valid values overwrite older ones (corrections); invalid values are never stored.
+  const { customer: found, remaining: vehicleMsg } = detectCustomer(
+    rawMsg,
+    currentCtx.conversation_stage || "vehicle",
+    askingForName
+  );
   const customer: CustomerContext = {
     name: found.name || (isValidName(prevCustomer.name) ? prevCustomer.name : null),
     phone: found.phone || (isValidPhone(prevCustomer.phone) ? prevCustomer.phone : null),
     zip: found.zip || (isValidZip(prevCustomer.zip) ? prevCustomer.zip : null),
   };
 
-  // 3. Stage 2: Evaluate Confirmation / Rejection / New Detection
+  // 3. Detect once and reuse the result for confirmation and slot validation.
+  const detection = detectEntities(vehicleMsg, repo);
+
   const internalState = {
     confirmed_entities: {
       manufacturer: currentCtx.vehicle.manufacturer,
@@ -86,42 +133,106 @@ export async function chat(
     },
     pending_confirmation: currentCtx.pending_confirmation,
   };
+  const stage2Result = evaluateConfirmation(vehicleMsg, internalState, detection);
+  let action: string = stage2Result.action || "none";
 
-  const stage2Result = evaluateConfirmation(vehicleMsg, internalState);
-  const action = stage2Result.action || "none";
-
-  // 4. Stage 3: Update Conversation Context
+  // 4. Merge all detected entities and preserve customer contact state.
   const updatedCtx = updateContext(currentCtx, undefined, stage2Result);
   updatedCtx.customer = customer;
 
-  // COMPLETION GUARD: all 7 required fields must be present and valid.
-  const mfg = updatedCtx.vehicle?.manufacturer;
-  const model = updatedCtx.vehicle?.model;
-  const year = updatedCtx.vehicle?.year;
-  const part = updatedCtx.part;
-  const isComplete = Boolean(mfg && model && year != null && part && isCustomerComplete(customer));
+  // Store fitment data from detection into context details (after merge so the
+  // confirmation engine sees the original context, not the fitment fields).
+  if (detection.entities.vin) {
+    updatedCtx.details.vin = detection.entities.vin;
+  }
+  if (detection.entities.engine) {
+    updatedCtx.details.engine = detection.entities.engine;
+  }
+  if (detection.entities.drivetrain) {
+    updatedCtx.details.drivetrain = detection.entities.drivetrain;
+  }
+  if (detection.entities.trim) {
+    updatedCtx.details.trim = detection.entities.trim;
+  }
+
+  if (
+    previousPendingField &&
+    !wasPendingFieldAnswered(previousPendingField, detection, stage2Result, customer, updatedCtx)
+  ) {
+    updatedCtx.pending_field = previousPendingField;
+  } else {
+    updatedCtx.pending_field = null;
+  }
+
+  const missingVehicleField = getMissingVehicleField(updatedCtx);
+  if (missingVehicleField) {
+    updatedCtx.conversation_stage = "vehicle";
+  } else {
+    updatedCtx.conversation_stage = "contact";
+  }
+
+  // The search logic has been removed — Tony now collects customer requests
+  // without consulting inventory. All vehicle/part combinations are accepted
+  // regardless of whether the part exists in any catalog.
+
+  const vehicleComplete = Boolean(
+    updatedCtx.vehicle.manufacturer &&
+    updatedCtx.vehicle.model &&
+    updatedCtx.vehicle.year != null &&
+    updatedCtx.part
+  );
+
+  // Determine conversation stage and pending field for contact collection
+  if (vehicleComplete) {
+    // Vehicle info is complete, now we're in contact collection stage
+    updatedCtx.conversation_stage = "contact";
+
+    // Determine which contact field is missing
+    if (!isValidName(customer.name)) {
+      updatedCtx.pending_field = "customer_name";
+    } else if (!isValidPhone(customer.phone)) {
+      updatedCtx.pending_field = "phone";
+    } else if (!isValidZip(customer.zip)) {
+      updatedCtx.pending_field = "zip";
+    } else {
+      updatedCtx.pending_field = null;
+    }
+  } else {
+    // Still collecting vehicle info
+    const missingVehicleField = getMissingVehicleField(updatedCtx);
+    if (missingVehicleField) {
+      updatedCtx.conversation_stage = "vehicle";
+      updatedCtx.pending_field = missingVehicleField;
+    }
+  }
+
+  const isComplete = Boolean(
+    vehicleComplete &&
+    isCustomerComplete(customer)
+  );
 
   let category: string;
   let reply: string;
+  let persistenceError = false;
 
   if (isComplete) {
-    // Attempt to persist the completed customer request
     const details = { ...updatedCtx.details, zip: String(customer.zip) };
     const saveResult = await customerRequestRepo.saveCustomerRequest({
       session_id: sessionId,
       customer_name: customer.name,
       phone: customer.phone,
       email: options?.email || null,
-      manufacturer: String(mfg),
-      model: String(model),
-      year: Number(year),
-      part: String(part),
+      manufacturer: String(updatedCtx.vehicle.manufacturer),
+      model: String(updatedCtx.vehicle.model),
+      year: Number(updatedCtx.vehicle.year),
+      part: String(updatedCtx.part),
       details_json: details,
       status: "new",
     });
 
     if (saveResult.success) {
-      // 5. Generate Deterministic Response from REQUEST_COMPLETE Templates
+      updatedCtx.conversation_stage = "complete";
+      updatedCtx.pending_field = null;
       const responseObj = generateResponse(
         updatedCtx,
         vehicleMsg,
@@ -133,20 +244,10 @@ export async function chat(
       category = "REQUEST_COMPLETE";
       reply = responseObj.reply || "Thanks! We have all the details we need. Our team will get in touch with you shortly.";
     } else {
-      const reqId = `req_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      const errDetail = saveResult.error || 'Unknown error';
-      console.error('[TonyBeta3 Chat] Customer request save failed', {
-        requestId: reqId,
-        sessionId: sessionId || 'none',
-        error: errDetail,
-        vehicle: { manufacturer: String(mfg), model: String(model), year: Number(year), part: String(part) },
-      });
-      // Failure safety: do NOT claim success or return REQUEST_COMPLETE
-      category = 'ERROR';
+      category = "ERROR";
       reply = "Sorry, I'm having trouble recording your request right now. Please try again in a moment.";
     }
   } else {
-    // 5. Stage 4: Generate Deterministic Response from Templates (asks for the next missing field)
     const responseObj = generateResponse(
       updatedCtx,
       vehicleMsg,
@@ -156,18 +257,26 @@ export async function chat(
     );
     category = responseObj.category || "NOT_FOUND";
     reply = responseObj.reply || "";
+
+    if (
+      previousPendingField === "manufacturer" &&
+      detection.entities.year != null &&
+      !wasPendingFieldAnswered(previousPendingField, detection, stage2Result, customer, updatedCtx)
+    ) {
+      const target = updatedCtx.vehicle.model ? `your ${updatedCtx.vehicle.model}` : "your vehicle";
+      reply = `${detection.entities.year} is the year. What make is ${target}?`;
+    }
   }
 
-  // 5. Persist Updated Context to Supabase (Stage 6)
+  // 6. Persist the canonical context. A failed write is surfaced to callers.
   if (sessionId) {
     try {
       await sessionRepo.saveSession(sessionId, updatedCtx);
     } catch (sessionErr: any) {
-      const reqId = `req_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      console.error('[TonyBeta3 Chat] Session save failed', {
-        requestId: reqId,
+      persistenceError = true;
+      console.error("[TonyBeta3 Chat] Session save failed", {
         sessionId,
-        error: sessionErr?.message || 'Unknown error',
+        error: sessionErr?.message || "Unknown error",
       });
     }
   }
@@ -177,12 +286,9 @@ export async function chat(
     context: updatedCtx,
     action,
     category,
+    persistence_error: persistenceError || undefined,
   };
 
-  if (sessionId) {
-    result.session_id = sessionId;
-  }
-
+  if (sessionId) result.session_id = sessionId;
   return result;
 }
-
