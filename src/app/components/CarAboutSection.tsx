@@ -82,7 +82,7 @@ const staticContent = [
     content: [
       {
         icon: FaPhoneAlt,
-        text: "Contact us at +1 617 516 3140, email ",
+        text: "Contact us at +1 617 318 7948, email ",
         emailComponent: (
           <ClickToRevealEmail
             email="part@usausedautopart.com"

@@ -118,7 +118,7 @@ export default function Footer() {
             <div className="space-y-2 md:space-y-3">
               <div>
                 <p className="text-gray-300 text-xs md:text-sm mb-1">Phone</p>
-                <p className="text-white text-sm md:text-base">+1 617 516 3140</p>
+                <p className="text-white text-sm md:text-base">+1 617 318 7948</p>
               </div>
 
               <div>
