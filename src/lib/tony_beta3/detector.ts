@@ -23,7 +23,16 @@ export const STOP_WORDS: Set<string> = new Set([
 ]);
 
 export function canonicalizeVehicleAliases(text: string): string {
-  return text.replace(/\bf(?:\s|-)?150\b/g, "f-150");
+  return text
+    .replace(/\bf(?:\s|-)?150\b/g, "f-150")
+    .replace(/\bf(?:\s|-)?250\b/g, "f-250")
+    .replace(/\bf(?:\s|-)?350\b/g, "f-350")
+    .replace(/\bf(?:\s|-)?450\b/g, "f-450")
+    .replace(/\bcr(?:\s|-)?v\b/g, "cr-v")
+    .replace(/\bhr(?:\s|-)?v\b/g, "hr-v")
+    .replace(/\brav(?:\s|-)?4\b/g, "rav4")
+    .replace(/\bcx(?:\s|-)?(3|5|7|9|30|50|90)\b/g, "cx-$1")
+    .replace(/\b4\s+runner\b/g, "4runner");
 }
 
 /**

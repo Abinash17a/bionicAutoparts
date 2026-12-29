@@ -140,6 +140,22 @@ export async function chat(
   const updatedCtx = updateContext(currentCtx, undefined, stage2Result);
   updatedCtx.customer = customer;
 
+  // Fallback for rare/newer model names when Tony explicitly asked for the model
+  if (
+    previousPendingField === "model" &&
+    !updatedCtx.vehicle.model &&
+    updatedCtx.vehicle.manufacturer &&
+    detection.entities.unrecognized_tokens &&
+    detection.entities.unrecognized_tokens.length > 0 &&
+    detection.entities.unrecognized_tokens.length <= 3 &&
+    stage2Result.action !== "out_of_scope"
+  ) {
+    const fallbackModel = detection.entities.unrecognized_tokens
+      .map((t) => (t.length <= 3 ? t.toUpperCase() : t.charAt(0).toUpperCase() + t.slice(1)))
+      .join(" ");
+    updatedCtx.vehicle.model = fallbackModel;
+  }
+
   // Store fitment data from detection into context details (after merge so the
   // confirmation engine sees the original context, not the fitment fields).
   if (detection.entities.vin) {

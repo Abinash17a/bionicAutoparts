@@ -1,5 +1,12 @@
 import { BOT_CONFIG } from "./config";
-import { ChatRequestBody, ChatResponseBody, SessionState, ResetRequestBody, ResetResponseBody } from "./types";
+import {
+  ChatRequestBody,
+  ChatResponseBody,
+  DecodedVinBadge,
+  SessionState,
+  ResetRequestBody,
+  ResetResponseBody,
+} from "./types";
 
 interface SendMessageResult {
   success: boolean;
@@ -8,6 +15,9 @@ interface SendMessageResult {
   sessionState?: SessionState;
   category?: string;
   context?: SessionState;
+  quickReplies?: string[];
+  decodedVin?: DecodedVinBadge;
+  orderId?: string;
   error?: string;
 }
 
@@ -113,6 +123,9 @@ export async function sendChatMessage(
       sessionState: resolvedState,
       category: data.category,
       context: data.context,
+      quickReplies: data.quick_replies,
+      decodedVin: data.decoded_vin,
+      orderId: data.order_id,
     };
   } catch (err: unknown) {
     clearTimeout(timeoutId);

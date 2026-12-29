@@ -3,10 +3,6 @@
  */
 
 import {
-  DEFAULT_MANUFACTURERS,
-  DEFAULT_MODELS,
-  DEFAULT_PARTS,
-  DEFAULT_PART_SYNONYMS,
   DEFAULT_RESPONSE_TEMPLATES,
   ManufacturerRecord,
   ModelRecord,
@@ -14,6 +10,7 @@ import {
   PartSynonymRecord,
   ResponseTemplateRecord,
 } from "./default_catalog";
+import { getExpandedStaticCatalog, MANUFACTURER_ALIASES } from "./expanded_catalog";
 import { getSupabaseClient } from "./supabase_client";
 
 export class IndexedCatalog {
@@ -96,10 +93,11 @@ export class CatalogRepository {
             const err = mfgRes.error || modRes.error || prtRes.error || synRes.error || tplRes.error;
             console.warn("[CatalogRepository] Supabase catalog query error:", err?.message);
           } else if (mfgRes.data && mfgRes.data.length > 0) {
+            const expanded = getExpandedStaticCatalog();
             const manufacturers = mfgRes.data as ManufacturerRecord[];
-            const models = (modRes.data && modRes.data.length > 0 ? modRes.data : DEFAULT_MODELS) as ModelRecord[];
-            const parts = (prtRes.data && prtRes.data.length > 0 ? prtRes.data : DEFAULT_PARTS) as PartRecord[];
-            const synonyms = (synRes.data && synRes.data.length > 0 ? synRes.data : DEFAULT_PART_SYNONYMS) as PartSynonymRecord[];
+            const models = (modRes.data && modRes.data.length > 0 ? modRes.data : expanded.models) as ModelRecord[];
+            const parts = (prtRes.data && prtRes.data.length > 0 ? prtRes.data : expanded.parts) as PartRecord[];
+            const synonyms = (synRes.data && synRes.data.length > 0 ? synRes.data : expanded.synonyms) as PartSynonymRecord[];
             const templates = (tplRes.data && tplRes.data.length > 0 ? tplRes.data : DEFAULT_RESPONSE_TEMPLATES) as ResponseTemplateRecord[];
 
             this.buildIndexes(manufacturers, models, parts, synonyms, templates);
@@ -111,11 +109,12 @@ export class CatalogRepository {
         }
       }
 
+      const expanded = getExpandedStaticCatalog();
       this.buildIndexes(
-        DEFAULT_MANUFACTURERS,
-        DEFAULT_MODELS,
-        DEFAULT_PARTS,
-        DEFAULT_PART_SYNONYMS,
+        expanded.manufacturers,
+        expanded.models,
+        expanded.parts,
+        expanded.synonyms,
         DEFAULT_RESPONSE_TEMPLATES
       );
       this.isLoaded = true;
@@ -198,16 +197,16 @@ export class CatalogRepository {
 
     // Build expanded manufacturer list with common aliases
     const mfgLookupItems: ManufacturerRecord[] = [...manufacturers];
-    for (const m of manufacturers) {
-      const nameLower = m.name.trim().toLowerCase();
-      if (nameLower === "mercedes-benz") {
-        mfgLookupItems.push({ id: m.id, name: "Mercedes", slug: "mercedes", canonical_name: m.name });
-        mfgLookupItems.push({ id: m.id, name: "Mercedes Benz", slug: "mercedes-benz", canonical_name: m.name });
-        mfgLookupItems.push({ id: m.id, name: "Benz", slug: "benz", canonical_name: m.name });
-      } else if (nameLower === "chevrolet") {
-        mfgLookupItems.push({ id: m.id, name: "Chevy", slug: "chevy", canonical_name: m.name });
-      } else if (nameLower === "volkswagen") {
-        mfgLookupItems.push({ id: m.id, name: "VW", slug: "vw", canonical_name: m.name });
+    const mfgByLower = new Map(manufacturers.map((m) => [m.name.trim().toLowerCase(), m]));
+    for (const { alias, canonical } of MANUFACTURER_ALIASES) {
+      const target = mfgByLower.get(canonical.toLowerCase());
+      if (target) {
+        mfgLookupItems.push({
+          id: target.id,
+          name: alias,
+          slug: alias.replace(/\s+/g, "-"),
+          canonical_name: target.name,
+        });
       }
     }
 
@@ -284,12 +283,13 @@ let repositoryInstance: CatalogRepository | null = null;
 export function getRepository(): CatalogRepository {
   if (!repositoryInstance) {
     repositoryInstance = new CatalogRepository();
-    // Synchronously initialize with default catalog for zero latency
+    // Synchronously initialize with expanded US vehicle & parts catalog for zero latency
+    const expanded = getExpandedStaticCatalog();
     (repositoryInstance as any).buildIndexes(
-      DEFAULT_MANUFACTURERS,
-      DEFAULT_MODELS,
-      DEFAULT_PARTS,
-      DEFAULT_PART_SYNONYMS,
+      expanded.manufacturers,
+      expanded.models,
+      expanded.parts,
+      expanded.synonyms,
       DEFAULT_RESPONSE_TEMPLATES
     );
     (repositoryInstance as any).isLoaded = true;

@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { ChatHeader } from "./ChatHeader";
 import { ChatMessages } from "./ChatMessages";
 import { ChatInput } from "./ChatInput";
-import { ChatMessage } from "@/lib/chatbot/types";
+import { ChatMessage, SessionState } from "@/lib/chatbot/types";
 import {
   getOrCreateSessionId,
   getStoredMessages,
@@ -13,6 +13,7 @@ import {
 } from "@/lib/chatbot/session";
 import { sendChatMessage, resetChatSession } from "@/lib/chatbot/api";
 import { BOT_CONFIG } from "@/lib/chatbot/config";
+import { Check } from "lucide-react";
 
 interface ChatbotPanelProps {
   isOpen: boolean;
@@ -54,6 +55,28 @@ export const ChatbotPanel: React.FC<ChatbotPanelProps> = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
+  const latestContext = useMemo<SessionState | null>(() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].context) return messages[i].context || null;
+    }
+    return null;
+  }, [messages]);
+
+  const vehicleDone = Boolean(
+    latestContext?.vehicle?.year &&
+      (latestContext?.vehicle?.manufacturer || latestContext?.vehicle?.make) &&
+      latestContext?.vehicle?.model
+  );
+  const partDone = Boolean(latestContext?.part);
+  const contactDone = latestContext?.conversation_stage === "complete";
+  const vehicleLabel = [
+    latestContext?.vehicle?.year ? String(latestContext.vehicle.year) : "",
+    latestContext?.vehicle?.manufacturer || latestContext?.vehicle?.make || "",
+    latestContext?.vehicle?.model || "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   const handleSendMessage = useCallback(
     async (text: string) => {
       if (!text.trim() || isLoading) return;
@@ -80,6 +103,9 @@ export const ChatbotPanel: React.FC<ChatbotPanelProps> = ({
         timestamp: Date.now(),
         category: result.category,
         context: result.context,
+        quickReplies: result.quickReplies,
+        decodedVin: result.decodedVin,
+        orderId: result.orderId,
       };
 
       setMessages((prev) => [...prev, botMessage]);
@@ -104,6 +130,7 @@ export const ChatbotPanel: React.FC<ChatbotPanelProps> = ({
       sender: "bot",
       text: BOT_CONFIG.welcomeMessage,
       timestamp: Date.now(),
+      quickReplies: [...BOT_CONFIG.starterQuickReplies],
     };
 
     setMessages([freshWelcome]);
@@ -118,13 +145,55 @@ export const ChatbotPanel: React.FC<ChatbotPanelProps> = ({
       role="dialog"
       aria-modal="false"
       aria-label={`${BOT_CONFIG.name} Auto Parts Assistant`}
-      className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50 w-[300px] max-w-[calc(100vw-2rem)] sm:w-[380px] h-[400px] sm:h-[520px] max-h-[calc(100vh-5.5rem)] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95 duration-200"
+      className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50 w-[330px] max-w-[calc(100vw-2rem)] sm:w-[400px] h-[460px] sm:h-[560px] max-h-[calc(100vh-5.5rem)] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 flex flex-col overflow-hidden animate-in fade-in-50 zoom-in-95 duration-200"
     >
       <ChatHeader
         onClose={onClose}
         onReset={handleReset}
         isResetting={isResetting}
       />
+
+      {/* Live Step Progress Bar */}
+      <div
+        aria-label="Quote progress"
+        className="px-3 py-2 bg-slate-100/90 dark:bg-slate-800/90 border-b border-slate-200/80 dark:border-slate-700/80 flex items-center gap-1.5 text-[11px] overflow-x-auto"
+      >
+        <span
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold whitespace-nowrap ${
+            vehicleDone
+              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
+              : vehicleLabel
+              ? "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300"
+              : "bg-white text-slate-500 border border-slate-200 dark:bg-slate-900 dark:border-slate-700"
+          }`}
+        >
+          {vehicleDone && <Check className="w-3 h-3" />}
+          {vehicleLabel ? vehicleLabel : "1. Vehicle"}
+        </span>
+
+        <span
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold whitespace-nowrap ${
+            partDone
+              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
+              : "bg-white text-slate-500 border border-slate-200 dark:bg-slate-900 dark:border-slate-700"
+          }`}
+        >
+          {partDone && <Check className="w-3 h-3" />}
+          {partDone ? String(latestContext?.part) : "2. Part"}
+        </span>
+
+        <span
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold whitespace-nowrap ${
+            contactDone
+              ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
+              : "bg-white text-slate-500 border border-slate-200 dark:bg-slate-900 dark:border-slate-700"
+          }`}
+        >
+          {contactDone && <Check className="w-3 h-3" />}
+          {contactDone ? "Submitted" : "3. Quote"}
+        </span>
+      </div>
+
       <ChatMessages
         messages={messages}
         isLoading={isLoading}
