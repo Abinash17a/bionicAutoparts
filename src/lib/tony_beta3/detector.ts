@@ -22,8 +22,33 @@ export const STOP_WORDS: Set<string> = new Set([
   "model", "make", "year", "type", "piece",
 ]);
 
+export const NON_PART_VEHICLE_WORDS: Set<string> = new Set([
+  // Common trims & packages
+  "xlt", "lariat", "platinum", "limited", "raptor", "stx", "xl", "sport", "premium", "base",
+  "se", "sel", "titanium", "lx", "ex", "exl", "le", "xle", "sr5", "trd", "z71", "lt", "ltz",
+  "ls", "gt", "srt", "sxt", "sle", "slt", "denali", "laramie", "bighorn", "tradesman",
+  "rubicon", "sahara", "laredo", "overland", "touring", "awd", "fwd", "rwd", "4wd", "4x4",
+  "2wd", "4x2", "ecoboost", "hybrid", "diesel", "hemi", "duramax", "cummins", "powerstroke",
+  "v6", "v8", "v10", "v12", "i4", "turbo", "supercharged", "automatic", "manual", "auto",
+  "cvt", "gas", "gasoline", "electric", "ev", "phev", "sedan", "coupe", "suv", "truck",
+  "pickup", "van", "minivan", "hatchback", "wagon", "convertible", "crossover", "crew",
+  "extended", "regular", "quad", "cab", "4dr", "2dr", "door", "doors", "king", "ranch",
+  "edition", "package", "series", "class", "plus", "pro", "max", "ultra", "classic",
+  "used", "oem", "genuine", "recycled", "replacement", "new", "good", "low", "mileage",
+  "miles", "price", "quote", "cost", "much", "available", "stock", "ship", "shipping",
+]);
+
 export function canonicalizeVehicleAliases(text: string): string {
-  return text.replace(/\bf(?:\s|-)?150\b/g, "f-150");
+  return text
+    .replace(/\bf(?:\s|-)?150\b/g, "f-150")
+    .replace(/\bf(?:\s|-)?250\b/g, "f-250")
+    .replace(/\bf(?:\s|-)?350\b/g, "f-350")
+    .replace(/\bf(?:\s|-)?450\b/g, "f-450")
+    .replace(/\bcr(?:\s|-)?v\b/g, "cr-v")
+    .replace(/\bhr(?:\s|-)?v\b/g, "hr-v")
+    .replace(/\brav(?:\s|-)?4\b/g, "rav4")
+    .replace(/\bcx(?:\s|-)?(3|5|7|9|30|50|90)\b/g, "cx-$1")
+    .replace(/\b4\s+runner\b/g, "4runner");
 }
 
 /**
@@ -73,15 +98,31 @@ export function detectEntities(
     });
   }
 
-  // 3. Manufacturer detection (exact + fuzzy against Supabase catalog)
+  // 3. Manufacturer detection (exact + fuzzy against catalog)
+  // Guard: never let a fuzzy manufacturer match (e.g. "bumper" -> "Hummer" or "rotor" -> "Rover")
+  // steal a token that is an exact match for an automotive part.
   let mfgVal: string | null = null;
   let mfgConf: number = 0.0;
   let detectedMfgId: string | null = null;
   let mfgCandidate: any = null;
 
+  const isExactPartToken = (tok: string): boolean => {
+    const low = tok.toLowerCase();
+    return Boolean(repo.indexed_parts && repo.indexed_parts.exact_map[low]);
+  };
+
   if (tokens.length > 0 && repo.indexed_manufacturers) {
+    // Filter out tokens that are exact part names (unless they are also exact manufacturer names)
+    const tokensForMfg = tokens.map((tok) => {
+      const low = tok.toLowerCase();
+      if (isExactPartToken(low) && !repo.indexed_manufacturers!.exact_map[low]) {
+        return "";
+      }
+      return tok;
+    });
+
     mfgCandidate = findBestCandidateInIndex(
-      tokens,
+      tokensForMfg,
       repo.indexed_manufacturers,
       MIN_ACCEPTABLE_CONFIDENCE,
       2
@@ -96,16 +137,30 @@ export function detectEntities(
     }
   }
 
-  // 4. Model detection (exact + fuzzy against Supabase catalog)
+  // 4. Model detection (exact + fuzzy against catalog)
   let modelVal: string | null = null;
   let modelConf: number = 0.0;
   let modelCandidate: any = null;
 
   if (tokens.length > 0) {
+    // Mask out tokens already matched as manufacturer OR that are exact part names
+    // (unless the token is an exact model name for the detected manufacturer)
+    const tokensForModel = tokens.map((tok, idx) => {
+      if (matchedIndices.has(idx)) return "";
+      const low = tok.toLowerCase();
+      if (isExactPartToken(low)) {
+        const exactModelInMfg =
+          detectedMfgId &&
+          repo.indexed_models_by_mfg_id[detectedMfgId]?.exact_map[low];
+        if (!exactModelInMfg) return "";
+      }
+      return tok;
+    });
+
     if (detectedMfgId && repo.indexed_models_by_mfg_id[detectedMfgId]) {
       const mfgModelsIndexed = repo.indexed_models_by_mfg_id[detectedMfgId];
       modelCandidate = findBestCandidateInIndex(
-        tokens,
+        tokensForModel,
         mfgModelsIndexed,
         MIN_ACCEPTABLE_CONFIDENCE,
         3
@@ -115,7 +170,7 @@ export function detectEntities(
     // Fallback to global model search if not found within manufacturer
     if (!modelCandidate && repo.indexed_all_models) {
       modelCandidate = findBestCandidateInIndex(
-        tokens,
+        tokensForModel,
         repo.indexed_all_models,
         MIN_ACCEPTABLE_CONFIDENCE,
         3
@@ -159,46 +214,52 @@ export function detectEntities(
     }
   }
 
-  // Identify unrecognized substantive tokens (even if part fallback used some)
+  // VIN, engine, drivetrain, and trim detection BEFORE computing unrecognizedTokens
+  // so vehicle descriptors never leak into part fallback.
+  const vinMatch = rawMessage.match(/\b([A-HJ-NPR-Z0-9]{17})\b/i);
+  const vinVal = vinMatch ? vinMatch[1].toUpperCase() : null;
+
+  const engineMatch = rawMessage.match(/\b(\d+\.\d+\s*[LT]?|V[68]|V10|V12|I4|EcoBoost|Turbo|Hybrid|Hemi|Diesel)\b/i);
+  const engineVal = engineMatch ? engineMatch[1].replace(/\s+/g, "").toUpperCase() : null;
+
+  const drivetrainMatch = rawMessage.match(/\b(4x4|AWD|FWD|RWD|4WD|2WD)\b/i);
+  const drivetrainVal = drivetrainMatch ? drivetrainMatch[1].toUpperCase() : null;
+
+  const trimMatch = rawMessage.match(
+    /\b(XLT|Lariat|Platinum|Limited|King Ranch|Raptor|STX|XL|Sport|Premium|Base|SE|SEL|Titanium|EX-L|EX|LX|XLE|LE|SR5|TRD|Z71|LTZ|LT|LS|GT|SRT|SXT|SLE|SLT|Denali|Laramie|Rubicon|Sahara|Laredo|Overland|Touring)\b/i
+  );
+  const trimVal = trimMatch ? trimMatch[1].toUpperCase() : null;
+
+  // Mark matched VIN/engine/drivetrain/trim tokens so they aren't misclassified as parts
+  tokens.forEach((tok, idx) => {
+    const low = tok.toLowerCase();
+    if (
+      NON_PART_VEHICLE_WORDS.has(low) ||
+      /^\d+\.\d+[lt]?$/i.test(low) ||
+      (vinVal && low === vinVal.toLowerCase())
+    ) {
+      matchedIndices.add(idx);
+    }
+  });
+
+  // Identify unrecognized substantive tokens
   const unrecognizedTokens = tokens.filter((tok, i) => {
     return (
       !matchedIndices.has(i) &&
       !STOP_WORDS.has(tok.toLowerCase()) &&
+      !NON_PART_VEHICLE_WORDS.has(tok.toLowerCase()) &&
       tok.length > 1 &&
       !/^\d+$/.test(tok)
     );
   });
 
-  // Fallback: if no part was found in the catalog, use unrecognized
-  // substantive tokens as the part value. This ensures that user-specified
-  // parts (e.g., exotic or custom parts not in the static catalog) are still
-  // captured and not lost.
-  // Join consecutive unrecognized tokens to form multi-word part names
-  // (e.g., "flux capacitor" rather than just "flux").
-  // Only trigger when vehicle entities are present, so names like
-  // "Tony Test" aren't misclassified as parts during name extraction.
-  // Use HIGH_CONFIDENCE_THRESHOLD (0.90) so the confirmation engine
-  // automatically accepts the user-specified part.
-  if (!partVal && unrecognizedTokens.length > 0 && (mfgVal || modelVal || yearVal)) {
+  // Fallback for unlisted custom parts: ONLY trigger when BOTH manufacturer AND model
+  // are already identified — otherwise unrecognized tokens are usually an unlisted model
+  // name (e.g. "FX35", "PT Cruiser") and must NEVER be misclassified as a part.
+  if (!partVal && unrecognizedTokens.length > 0 && mfgVal && modelVal) {
     partVal = unrecognizedTokens.join(" ");
     partConf = 0.9;
   }
-
-  // VIN detection (17-character alphanumeric, standard format)
-  const vinMatch = rawMessage.match(/\b([A-HJ-NPR-Z0-9]{17})\b/i);
-  const vinVal = vinMatch ? vinMatch[1].toUpperCase() : null;
-
-  // Engine detection (e.g., "5.0L", "3.5L", "V8", "V6", "2.0T", "EcoBoost")
-  const engineMatch = rawMessage.match(/\b(\d+\.\d+[LT]|V[68]|EcoBoost|Turbo|Hybrid)\b/i);
-  const engineVal = engineMatch ? engineMatch[1].toUpperCase() : null;
-
-  // Drivetrain detection (4x4, AWD, FWD, RWD, 4WD)
-  const drivetrainMatch = rawMessage.match(/\b(4x4|AWD|FWD|RWD|4WD)\b/i);
-  const drivetrainVal = drivetrainMatch ? drivetrainMatch[1].toUpperCase() : null;
-
-  // Trim detection (common trim levels)
-  const trimMatch = rawMessage.match(/\b(XLT|Lariat|Platinum|Limited|King Ranch|Raptor|STX|XL|Sport|Premium|Base|S|SE|SEL|Titanium)\b/i);
-  const trimVal = trimMatch ? trimMatch[1].toUpperCase() : null;
 
   return {
     original_text: rawMessage,

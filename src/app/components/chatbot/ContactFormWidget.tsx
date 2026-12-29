@@ -14,19 +14,23 @@ import {
 interface ContactFormWidgetProps {
   onSubmit: (formattedMessage: string) => void;
   disabled?: boolean;
+  initialName?: string | null;
+  requireName?: boolean;
 }
 
 export const ContactFormWidget: React.FC<ContactFormWidgetProps> = ({
   onSubmit,
   disabled = false,
+  initialName = "",
+  requireName = false,
 }) => {
   const [iso, setIso] = useState("US");
+  const [name, setName] = useState(initialName || "");
   const [phone, setPhone] = useState("");
   const [zip, setZip] = useState("");
   const [error, setError] = useState<string | null>(null);
   const country = getCountry(iso)!;
 
-  // Auto-detect country based on browser timezone/locale on mount (client-only to avoid SSR hydration mismatch)
   useEffect(() => {
     const detected = detectDefaultCountry();
     if (detected && detected !== "US") {
@@ -36,7 +40,12 @@ export const ContactFormWidget: React.FC<ContactFormWidgetProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (disabled) return; // a request is already processing
+    if (disabled) return;
+
+    const trimmedName = name.trim();
+    if (requireName && trimmedName.replace(/[^a-z]/gi, "").length < 2) {
+      return setError("Please enter your name.");
+    }
 
     const p = normalizePhone(iso, phone);
     if (!p.ok) return setError(p.error);
@@ -44,30 +53,52 @@ export const ContactFormWidget: React.FC<ContactFormWidgetProps> = ({
     if (!z.ok) return setError(z.error);
 
     setError(null);
-    onSubmit(formatContactMessage(iso, p.value, z.value));
+    onSubmit(formatContactMessage(iso, p.value, z.value, trimmedName || undefined));
   };
+
   return (
     <div className="mt-3 bg-white dark:bg-slate-800 rounded-xl p-3.5 border border-blue-200 dark:border-slate-700 shadow-sm text-left">
       <div className="flex items-center justify-between mb-2.5">
         <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-          Contact Details
+          Get Your Free Quote
         </span>
         <span className="text-[10px] font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/40 px-2 py-0.5 rounded border border-blue-200 dark:border-blue-800">
           Final Step
         </span>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-3">
+      <form onSubmit={handleSubmit} className="space-y-2.5">
+        {requireName && (
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              Your Name <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. John Smith"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setError(null);
+              }}
+              disabled={disabled}
+              className="w-full text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 rounded-lg px-2.5 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none placeholder:text-slate-400"
+            />
+          </div>
+        )}
+
         {/* Phone Number Section */}
         <div>
           <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
             Phone Number <span className="text-red-500">*</span>
           </label>
           <div className="grid grid-cols-12 gap-1.5">
-            {/* Box 1: Country Code Selector */}
             <select
               value={iso}
-              onChange={(e) => { setIso(e.target.value); setError(null); }}
+              onChange={(e) => {
+                setIso(e.target.value);
+                setError(null);
+              }}
               disabled={disabled}
               className="col-span-5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 rounded-lg px-1.5 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
             >
@@ -78,10 +109,9 @@ export const ContactFormWidget: React.FC<ContactFormWidgetProps> = ({
               ))}
             </select>
 
-            {/* Box 2: Phone Number Input */}
             <input
               type="tel"
-              placeholder="National number"
+              placeholder={iso === "US" ? "(617) 555-0123" : "Phone number"}
               value={phone}
               onChange={(e) => {
                 const val = e.target.value;
@@ -111,14 +141,14 @@ export const ContactFormWidget: React.FC<ContactFormWidgetProps> = ({
           </div>
         </div>
 
-        {/* ZIP Code Section (directly below phone number) */}
+        {/* ZIP Code Section */}
         <div>
           <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
             ZIP / Postal Code <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
-            placeholder={`${country.name}: ${country.postalExample}`}
+            placeholder={iso === "US" ? "e.g. 90210" : `${country.name}: ${country.postalExample}`}
             value={zip}
             onChange={(e) => {
               setZip(e.target.value);
@@ -140,7 +170,7 @@ export const ContactFormWidget: React.FC<ContactFormWidgetProps> = ({
           disabled={disabled}
           className="w-full bg-[#023047] hover:bg-[#034262] text-white text-xs font-bold py-2 px-3 rounded-lg shadow transition-all active:scale-[0.98] disabled:opacity-50"
         >
-          {disabled ? "Submitting…" : "Submit Contact Info"}
+          {disabled ? "Submitting…" : "Get My Free Quote"}
         </button>
       </form>
     </div>

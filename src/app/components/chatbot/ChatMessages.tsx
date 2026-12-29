@@ -10,12 +10,14 @@ interface ChatMessagesProps {
   messages: ChatMessage[];
   isLoading: boolean;
   onSendMessage?: (text: string) => void;
+  onReset?: () => void;
 }
 
 export const ChatMessages: React.FC<ChatMessagesProps> = ({
   messages,
   isLoading,
   onSendMessage,
+  onReset,
 }) => {
   const scrollEndRef = useRef<HTMLDivElement>(null);
 
@@ -44,6 +46,7 @@ export const ChatMessages: React.FC<ChatMessagesProps> = ({
           message={msg}
           isLatestBotMessage={index === lastBotIdx}
           onSendMessage={onSendMessage}
+          onReset={onReset}
           isLoading={isLoading}
         />
       ))}

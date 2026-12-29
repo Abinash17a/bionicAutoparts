@@ -1,5 +1,12 @@
 import { BOT_CONFIG } from "./config";
-import { ChatRequestBody, ChatResponseBody, SessionState, ResetRequestBody, ResetResponseBody } from "./types";
+import {
+  ChatRequestBody,
+  ChatResponseBody,
+  DecodedVinBadge,
+  SessionState,
+  ResetRequestBody,
+  ResetResponseBody,
+} from "./types";
 
 interface SendMessageResult {
   success: boolean;
@@ -8,10 +15,23 @@ interface SendMessageResult {
   sessionState?: SessionState;
   category?: string;
   context?: SessionState;
+  quickReplies?: string[];
+  decodedVin?: DecodedVinBadge;
+  orderId?: string;
   error?: string;
 }
 
 const SESSION_STATE_KEY = "bionic_chatbot_state";
+
+function getSavedSessionState(): SessionState | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_STATE_KEY);
+    return raw ? (JSON.parse(raw) as SessionState) : null;
+  } catch {
+    return null;
+  }
+}
 
 function saveSessionState(state: SessionState): void {
   if (typeof window === "undefined") return;
@@ -50,9 +70,11 @@ export async function sendChatMessage(
   const timeoutId = setTimeout(() => controller.abort(), BOT_CONFIG.requestTimeoutMs);
 
   try {
+    const cachedState = getSavedSessionState();
     const payload: ChatRequestBody = {
       session_id: sessionId,
       message: cleanMessage,
+      ...(cachedState ? { session_state: cachedState } : {}),
     };
 
     const res = await fetch(endpoint, {
@@ -101,6 +123,9 @@ export async function sendChatMessage(
       sessionState: resolvedState,
       category: data.category,
       context: data.context,
+      quickReplies: data.quick_replies,
+      decodedVin: data.decoded_vin,
+      orderId: data.order_id,
     };
   } catch (err: unknown) {
     clearTimeout(timeoutId);

@@ -12,6 +12,14 @@ export const metadata: Metadata = {
     description:
       'Contact our automotive specialists for part compatibility, Hollander interchange, and freight shipping quotes.',
     url: '/contact',
+    images: [{ url: '/carouselImages/herosectiono.jpg', alt: 'Contact USA Used Auto Parts' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Contact USA Used Auto Parts | Fitment and Parts Help',
+    description:
+      'Contact our automotive specialists for part compatibility, Hollander interchange, and freight shipping quotes.',
+    images: ['/carouselImages/herosectiono.jpg'],
   },
 };
 

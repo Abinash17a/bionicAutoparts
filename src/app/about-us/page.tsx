@@ -1,5 +1,4 @@
-"use client"
-import { useRouter } from "next/navigation"
+import Link from "next/link"
 import Image from "next/image"
 import {
   ArrowRight,
@@ -13,14 +12,6 @@ import {
 } from "lucide-react"
 
 export default function AboutUs() {
-  const router = useRouter()
-
-  const goToHomePage = () => {
-    router.push("/")
-  }
-  const goToContactPage = () => {
-    router.push("/contact")
-  }
 
   return (
     <div className="min-h-screen bg-white">
@@ -45,18 +36,21 @@ export default function AboutUs() {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <button
-                onClick={goToHomePage}
-                className="group inline-flex items-center px-8 py-4 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full text-lg font-semibold hover:from-blue-600 hover:to-blue-700 transition-all duration-300 transform hover:scale-105"
+              <Link
+                href="/parts"
+                className="group inline-flex items-center justify-center px-8 py-4 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full text-lg font-semibold hover:from-blue-600 hover:to-blue-700 transition-all duration-300 transform hover:scale-105"
               >
                 Explore Our Parts
                 <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              </button>
+              </Link>
 
-              <button onClick={goToContactPage} className="inline-flex items-center px-8 py-4 border-2 border-white/30 rounded-full text-lg font-semibold hover:bg-white/10 transition-all duration-300">
+              <Link
+                href="/contact"
+                className="inline-flex items-center justify-center px-8 py-4 border-2 border-white/30 rounded-full text-lg font-semibold hover:bg-white/10 transition-all duration-300"
+              >
                 <Phone className="mr-2 w-5 h-5" />
                 Contact Us
-              </button>
+              </Link>
             </div>
           </div>
         </div>
@@ -120,7 +114,7 @@ export default function AboutUs() {
                 <div className="aspect-square rounded-3xl overflow-hidden shadow-2xl">
                   <Image
                     src="/aboutusmain.jpg"
-                    alt="Our facility"
+                    alt="USA Used Auto Parts Recycled OEM Auto Parts Facility"
                     width={500}
                     height={500}
                     className="object-cover w-full h-full"
@@ -201,19 +195,22 @@ export default function AboutUs() {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <button
-                onClick={goToHomePage}
-                className="group inline-flex items-center px-8 py-4 bg-white text-blue-600 rounded-full text-lg font-semibold hover:bg-blue-50 transition-all duration-300 transform hover:scale-105"
+              <Link
+                href="/parts"
+                className="group inline-flex items-center justify-center px-8 py-4 bg-white text-blue-600 rounded-full text-lg font-semibold hover:bg-blue-50 transition-all duration-300 transform hover:scale-105"
               >
                 <Wrench className="mr-2 w-5 h-5" />
                 Find Your Parts
                 <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              </button>
+              </Link>
 
-              <button className="inline-flex items-center px-8 py-4 border-2 border-white/30 rounded-full text-lg font-semibold hover:bg-white/10 transition-all duration-300">
+              <Link
+                href="/contact"
+                className="inline-flex items-center justify-center px-8 py-4 border-2 border-white/30 rounded-full text-lg font-semibold hover:bg-white/10 transition-all duration-300"
+              >
                 <Phone className="mr-2 w-5 h-5" />
                 Get Expert Help
-              </button>
+              </Link>
             </div>
           </div>
         </div>

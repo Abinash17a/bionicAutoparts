@@ -1,14 +1,12 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-"use client";
-import { useEffect, useState } from 'react';
+import type { Metadata } from 'next';
 import Image from 'next/image';
-import { ToastContainer, toast } from 'react-toastify';
-import initialData from './data/initialData';
-import 'react-toastify/dist/ReactToastify.css';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { CarPartsCardsSection } from './components/CarPartsCard';
 import { CarAboutSection } from './components/CarAboutSection';
+import InventoryCard from './components/InventoryCard';
+import { HomeSearchIsland } from './components/HomeSearchIsland';
+import { getAllActiveInventory } from '@/lib/inventory/inventoryRepository';
 
 const TestimonialsSection = dynamic(
   () => import('./components/Testimonials').then((mod) => mod.TestimonialsSection),
@@ -16,22 +14,37 @@ const TestimonialsSection = dynamic(
     loading: () => <div className="min-h-[300px]" />,
   }
 );
-import { ModalSection } from './components/HomeModalSection';
-import { HomeForm } from './components/HomeForm';
-import Link from 'next/link';
-import { INVENTORY_ITEMS } from './data/inventoryData';
-import InventoryCard from './components/InventoryCard';
 
-interface DataType {
-  years: string[];
-  makes: string[];
-  models: string[];
-  parts: string[];
-}
+export const revalidate = 3600;
 
-const formattedInitialData = {
-  ...initialData,
-  years: initialData.years.map(String),
+export const metadata: Metadata = {
+  title: 'Used Auto Parts Online | Recycled OEM Engines & Transmissions',
+  description:
+    'Find compression-tested recycled OEM engines, bench-tested transmissions, and factory body panels with a 6-month warranty and nationwide freight shipping.',
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    title: 'Used Auto Parts Online | Recycled OEM Engines & Transmissions',
+    description:
+      'Compression-tested recycled OEM engines, bench-tested transmissions, and factory body panels with 6-month warranty and nationwide freight.',
+    url: '/',
+    images: [
+      {
+        url: '/carouselImages/herosectiono.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'USA Used Auto Parts — Certified Recycled OEM Engines & Transmissions',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Used Auto Parts Online | Recycled OEM Engines & Transmissions',
+    description:
+      'Compression-tested recycled OEM engines, bench-tested transmissions, and factory body panels with 6-month warranty.',
+    images: ['/carouselImages/herosectiono.jpg'],
+  },
 };
 
 const CATEGORY_SHORTCUTS = [
@@ -41,96 +54,73 @@ const CATEGORY_SHORTCUTS = [
   { href: '/used-interior-parts', label: 'Interior Parts' },
 ];
 
-export default function Home() {
-  const router = useRouter();
+export default async function Home() {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.usausedautopart.com';
+  const inventoryItems = await getAllActiveInventory();
+  const featuredItems = inventoryItems.slice(0, 6);
 
-  const [year, setYear] = useState('');
-  const [make, setMake] = useState('');
-  const [model, setModel] = useState('');
-  const [part, setPart] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const [modalVisible, setModalVisible] = useState(false);
-  const [searchedPart, setSearchedPart] = useState<DataType | null>(null);
-
-  const [name, setName] = useState('');
-  const [contact, setContact] = useState('');
-  const [email, setEmail] = useState('');
-  const [zipCode, setZipCode] = useState('');
-
-  const isValid = Boolean(year && make && model && part);
-
-  const searchedPartFormatted = searchedPart
-    ? `${searchedPart.years.join(', ')} ${searchedPart.makes.join(', ')} ${searchedPart.models.join(', ')} ${searchedPart.parts.join(', ')}`
-    : '';
-
-  const handleSearch = () => {
-    setSearchedPart({ years: [year], makes: [make], models: [model], parts: [part] });
-    if (isValid) {
-      setModalVisible(true);
-    } else {
-      setModalVisible(false);
-      toast.error('All fields need to be filled before submitting!');
-    }
-  };
-
-  const handleModalClose = () => {
-    setModalVisible(false);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-
-    try {
-      const response = await fetch('/api/saveSubmission', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name,
-          contact,
-          email,
-          zipCode,
-          searchedPartFormatted,
-        }),
-      });
-
-      if (response.ok) {
-        toast.success('Form submitted successfully!');
-
-        setName('');
-        setContact('');
-        setEmail('');
-        setZipCode('');
-        handleModalClose();
-
-        router.push('/confirmation');
-      } else {
-        const errorData = await response.json();
-        toast.error('Error submitting the form: ' + JSON.stringify(errorData));
-      }
-    } catch (error) {
-      console.error('Submission failed:', error);
-      toast.error('Error submitting the form. Check console for details.');
-    } finally {
-      setIsSubmitting(false);
-    }
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'ItemList',
+        name: 'Featured Ready-to-Ship Used Auto Parts',
+        numberOfItems: featuredItems.length,
+        itemListElement: featuredItems.map((item, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: `${item.year} ${item.make} ${item.model} ${item.partName}`,
+          url: `${siteUrl}/parts/${item.id}`,
+        })),
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: 'Do your used engines and transmissions include a warranty?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'Yes. Every certified recycled OEM engine and transmission comes with our standard 6-month replacement warranty and a 30-day return window.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'How do you verify part fitment before shipping?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'We verify fitment using your 17-character VIN, Hollander interchange numbers, and OEM part numbers to confirm exact compatibility before dispatch.',
+            },
+          },
+          {
+            '@type': 'Question',
+            name: 'How fast is nationwide shipping for used auto parts?',
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: 'In-stock assemblies ship via insured commercial or residential freight across all 50 US states, typically arriving within 3 to 5 business days.',
+            },
+          },
+        ],
+      },
+    ],
   };
 
   return (
     <div
       className="min-h-screen"
       style={{
-        backgroundColor: "#023047",
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundAttachment: "fixed",
+        backgroundColor: '#023047',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundAttachment: 'fixed',
       }}
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+
       <section className="w-full p-0">
-        <ToastContainer position="top-right" autoClose={5000} hideProgressBar={false} closeOnClick pauseOnHover draggable />
         <div className="w-full relative min-h-[580px]">
           <Image
             src="/carouselImages/herosectiono.jpg"
@@ -172,38 +162,40 @@ export default function Home() {
                     </div>
 
                     <div className="flex flex-col sm:flex-row gap-3">
-                      <Link href="/parts" className="inline-flex items-center justify-center bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold py-3.5 px-6 rounded-lg text-sm shadow-lg transition-all duration-200">
+                      <Link
+                        href="/parts"
+                        className="inline-flex items-center justify-center bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold py-3.5 px-6 rounded-lg text-sm shadow-lg transition-all duration-200"
+                      >
                         Browse All Catalog Parts &rarr;
                       </Link>
-                      <Link href="/car-guide" className="inline-flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3.5 px-6 rounded-lg text-sm shadow-lg transition-all duration-200">
-                        🔍 Free US Vehicle Guide (NHTSA & VIN) &rarr;
+                      <Link
+                        href="/car-guide"
+                        className="inline-flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3.5 px-6 rounded-lg text-sm shadow-lg transition-all duration-200"
+                      >
+                        Free US Vehicle Guide (NHTSA &amp; VIN) &rarr;
                       </Link>
                     </div>
                   </div>
                 </div>
+
                 {/* Right Form */}
                 <div className="w-full md:w-3/5 lg:w-1/2 flex flex-col items-center">
-                  <HomeForm
-                    year={year}
-                    setYear={setYear}
-                    make={make}
-                    setMake={setMake}
-                    model={model}
-                    setModel={setModel}
-                    part={part}
-                    setPart={setPart}
-                    handleSearch={handleSearch}
-                    initialData={formattedInitialData}
-                  />
+                  <HomeSearchIsland />
 
                   {/* Mobile Category Shortcuts & CTA (Below Form) */}
                   <div className="w-full max-w-sm mt-6 md:hidden">
-                    <Link href="/parts" className="w-full inline-flex items-center justify-center bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold py-3.5 px-6 rounded-lg text-base shadow-lg transition-all duration-200">
+                    <Link
+                      href="/parts"
+                      className="w-full inline-flex items-center justify-center bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold py-3.5 px-6 rounded-lg text-base shadow-lg transition-all duration-200"
+                    >
                       Browse All Catalog Parts &rarr;
                     </Link>
 
-                    <Link href="/car-guide" className="w-full mt-2.5 inline-flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 px-6 rounded-lg text-sm shadow-lg transition-all duration-200">
-                      🔍 Free US Vehicle Guide (NHTSA & VIN) &rarr;
+                    <Link
+                      href="/car-guide"
+                      className="w-full mt-2.5 inline-flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 px-6 rounded-lg text-sm shadow-lg transition-all duration-200"
+                    >
+                      Free US Vehicle Guide (NHTSA &amp; VIN) &rarr;
                     </Link>
 
                     <div className="grid grid-cols-2 gap-2.5 mt-4">
@@ -250,27 +242,12 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {INVENTORY_ITEMS.slice(0, 6).map((item) => (
+            {featuredItems.map((item) => (
               <InventoryCard key={item.id} item={item} />
             ))}
           </div>
         </div>
 
-        <ModalSection
-          modalVisible={modalVisible}
-          searchedPart={searchedPart}
-          name={name}
-          setName={setName}
-          contact={contact}
-          setContact={setContact}
-          email={email}
-          setEmail={setEmail}
-          zipCode={zipCode}
-          setZipCode={setZipCode}
-          handleSubmit={handleSubmit}
-          handleModalClose={handleModalClose}
-          isSubmitClicked={isSubmitting}
-        />
         <CarAboutSection />
         <CarPartsCardsSection />
         <TestimonialsSection />
@@ -278,4 +255,3 @@ export default function Home() {
     </div>
   );
 }
-

@@ -4,6 +4,8 @@ import PartsHubClient from './PartsHubClient';
 import { getAllCategories, getAllActiveInventory } from '@/lib/inventory/inventoryRepository';
 import { ShieldCheck, Truck, Wrench } from 'lucide-react';
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title: 'Used Auto Parts by Category | Engines, Transmissions and Body Parts',
   description:
@@ -16,6 +18,14 @@ export const metadata: Metadata = {
     description:
       'Search our comprehensive catalog of verified recycled OEM auto parts with 6-month warranty and nationwide freight delivery.',
     url: '/parts',
+    images: [{ url: '/carouselImages/herosectiono.jpg', alt: 'Used Auto Parts Catalog' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Used Auto Parts by Category | Engines, Transmissions and Body Parts',
+    description:
+      'Search our comprehensive catalog of verified recycled OEM auto parts with 6-month warranty and nationwide freight delivery.',
+    images: ['/carouselImages/herosectiono.jpg'],
   },
 };
 
@@ -51,6 +61,16 @@ export default async function PartsPage() {
         name: 'Used Auto Parts Catalog by Category',
         description: 'Certified recycled OEM auto parts, engines, transmissions, body panels, and cabin parts.',
         url: `${siteUrl}/parts`,
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: inventory.length,
+          itemListElement: inventory.slice(0, 20).map((item, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            name: `${item.year} ${item.make} ${item.model} ${item.partName}`,
+            url: `${siteUrl}/parts/${item.id}`,
+          })),
+        },
       },
     ],
   };

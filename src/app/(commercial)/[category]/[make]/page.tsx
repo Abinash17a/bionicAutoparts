@@ -11,6 +11,8 @@ import InventoryCard from '../../../components/InventoryCard';
 import VehicleQuoteBox from '../../../components/VehicleQuoteBox';
 import { ShieldCheck, Truck, ChevronRight } from 'lucide-react';
 
+export const revalidate = 3600;
+
 interface MakePageProps {
   params: { category: string; make: string };
 }
@@ -34,6 +36,18 @@ export async function generateMetadata({ params }: MakePageProps): Promise<Metad
     description: `Shop genuine recycled OEM ${makeName} ${category.shortTitle.toLowerCase()} with compression/bench testing, 6-month replacement warranty, and nationwide freight shipping.`,
     alternates: {
       canonical: `/${category.slug}/${makeSlug}`,
+    },
+    openGraph: {
+      title: `Used OEM ${makeName} ${category.shortTitle} | Tested & Warrantied`,
+      description: `Shop genuine recycled OEM ${makeName} ${category.shortTitle.toLowerCase()} with 6-month replacement warranty and nationwide freight shipping.`,
+      url: `/${category.slug}/${makeSlug}`,
+      images: [{ url: category.image, alt: `Used OEM ${makeName} ${category.shortTitle}` }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `Used OEM ${makeName} ${category.shortTitle} | Tested & Warrantied`,
+      description: `Shop genuine recycled OEM ${makeName} ${category.shortTitle.toLowerCase()} with 6-month replacement warranty.`,
+      images: [category.image],
     },
   };
 }
@@ -89,6 +103,16 @@ export default async function MakePage({ params }: MakePageProps) {
         name: `Used OEM ${makeName} ${category.shortTitle}`,
         description: `Verified recycled OEM ${makeName} ${category.shortTitle.toLowerCase()} inventory.`,
         url: `${siteUrl}/${category.slug}/${makeSlug}`,
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: items.length,
+          itemListElement: items.slice(0, 20).map((item, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            name: `${item.year} ${item.make} ${item.model} ${item.partName}`,
+            url: `${siteUrl}/parts/${item.id}`,
+          })),
+        },
       },
     ],
   };

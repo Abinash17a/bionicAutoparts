@@ -10,6 +10,8 @@ import {
 import VehicleQuoteBox from '../../components/VehicleQuoteBox';
 import { ShieldCheck, Truck, Wrench, CheckCircle2, ChevronRight } from 'lucide-react';
 
+export const revalidate = 3600;
+
 interface CategoryPageProps {
   params: { category: string };
 }
@@ -35,6 +37,12 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
       description: category.metaDescription,
       url: `/${category.slug}`,
       images: [{ url: category.image, alt: category.title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: category.metaTitle,
+      description: category.metaDescription,
+      images: [category.image],
     },
   };
 }
@@ -74,6 +82,27 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
         name: category.title,
         description: category.metaDescription,
         url: `${siteUrl}/${category.slug}`,
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: `What warranty comes with ${category.title.toLowerCase()}?`,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: category.warrantySummary,
+            },
+          },
+          {
+            '@type': 'Question',
+            name: `How are your ${category.shortTitle.toLowerCase()} inspected before shipping?`,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: category.inspectionDetails.join('. ') + '.',
+            },
+          },
+        ],
       },
     ],
   };

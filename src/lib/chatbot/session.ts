@@ -46,6 +46,7 @@ export function getStoredMessages(): ChatMessage[] {
           sender: "bot",
           text: BOT_CONFIG.welcomeMessage,
           timestamp: Date.now(),
+          quickReplies: [...BOT_CONFIG.starterQuickReplies],
         },
       ];
     }
@@ -63,6 +64,7 @@ export function getStoredMessages(): ChatMessage[] {
       sender: "bot",
       text: BOT_CONFIG.welcomeMessage,
       timestamp: Date.now(),
+      quickReplies: [...BOT_CONFIG.starterQuickReplies],
     },
   ];
 }

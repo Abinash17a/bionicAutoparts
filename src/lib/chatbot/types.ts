@@ -39,6 +39,12 @@ export interface SessionState {
   reply?: string;
 }
 
+export interface DecodedVinBadge {
+  vin: string;
+  label: string;
+  specs?: string;
+}
+
 export interface ChatResponseBody {
   status: string;
   session_id?: string;
@@ -47,6 +53,9 @@ export interface ChatResponseBody {
   extracted_data?: SessionState;
   action?: string;
   category?: string;
+  quick_replies?: string[];
+  decoded_vin?: DecodedVinBadge;
+  order_id?: string;
   inference_time_seconds?: number;
   inventory?: {
     status: string;
@@ -72,4 +81,7 @@ export interface ChatMessage {
   timestamp: number;
   category?: string;
   context?: SessionState;
+  quickReplies?: string[];
+  decodedVin?: DecodedVinBadge;
+  orderId?: string;
 }

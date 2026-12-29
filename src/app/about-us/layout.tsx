@@ -12,6 +12,14 @@ export const metadata: Metadata = {
     description:
       'Learn about our quality testing standards, nationwide salvage yard network, and 6-month warranty on recycled OEM auto parts.',
     url: '/about-us',
+    images: [{ url: '/aboutusmain.jpg', alt: 'USA Used Auto Parts Facility' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'About USA Used Auto Parts | Recycled OEM Parts',
+    description:
+      'Learn about our quality testing standards, nationwide salvage yard network, and 6-month warranty on recycled OEM auto parts.',
+    images: ['/aboutusmain.jpg'],
   },
 };
 

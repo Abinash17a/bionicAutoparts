@@ -30,8 +30,8 @@ export const CONTACT_COUNTRIES: ContactCountry[] = [
   { iso: "JP", name: "Japan", flag: "🇯🇵", dial: "81", national: /^[1-9]\d{9}$/, trunk0: true, postal: /^\d{3}-?\d{4}$/, postalExample: "100-0001" },
   { iso: "ES", name: "Spain", flag: "🇪🇸", dial: "34", national: /^[5-9]\d{8}$/, trunk0: false, postal: /^\d{5}$/, postalExample: "28001" },
   { iso: "IT", name: "Italy", flag: "🇮🇹", dial: "39", national: /^\d{9,10}$/, trunk0: false, postal: /^\d{5}$/, postalExample: "00100" }, // Italian landlines keep their leading 0
-  { iso: "BR", name: "Brazil", flag: "≡ƒçº≡ƒç╖", dial: "55", national: /^[1-9]\d{9,10}$/, trunk0: false, postal: /^\d{5}-?\d{3}$/, postalExample: "01310-100" },
-  { iso: "ZA", name: "South Africa", flag: "≡ƒç┐≡ƒçª", dial: "27", national: /^[1-9]\d{8}$/, trunk0: true, postal: /^\d{4}$/, postalExample: "0001" },
+  { iso: "BR", name: "Brazil", flag: "🇧🇷", dial: "55", national: /^[1-9]\d{9,10}$/, trunk0: false, postal: /^\d{5}-?\d{3}$/, postalExample: "01310-100" },
+  { iso: "ZA", name: "South Africa", flag: "🇿🇦", dial: "27", national: /^[1-9]\d{8}$/, trunk0: true, postal: /^\d{4}$/, postalExample: "0001" },
 ];
 
 export const getCountry = (iso: string) => CONTACT_COUNTRIES.find((c) => c.iso === iso);
@@ -120,7 +120,7 @@ export function normalizePhone(iso: string, input: string): Checked {
     if (c.iso === "US" && d.length === 10 && /^[6-9]\d{9}$/.test(d)) {
       return {
         ok: false,
-        error: `That looks like an India phone number. Please select India (≡ƒç«≡ƒç│ +91) from the country dropdown.`,
+        error: `That looks like an India phone number. Please select India (🇮🇳 +91) from the country dropdown.`,
       };
     }
     return { ok: false, error: `Enter a valid ${c.name} phone number (without the +${c.dial} code).` };
@@ -145,19 +145,23 @@ export const isAnyValidPostal = (v: string) => CONTACT_COUNTRIES.some((c) => c.p
 export const isE164 = (v: string) => /^\+[1-9]\d{7,14}$/.test(v);
 
 /** Single-line message the contact form sends through the normal chat flow. */
-export function formatContactMessage(iso: string, phoneE164: string, postal: string) {
+export function formatContactMessage(iso: string, phoneE164: string, postal: string, name?: string) {
   const c = getCountry(iso)!;
-  return `+${c.dial} ${phoneE164.slice(c.dial.length + 1)}, ZIP: ${postal} [${iso}]`;
+  const base = `+${c.dial} ${phoneE164.slice(c.dial.length + 1)}, ZIP: ${postal} [${iso}]`;
+  const cleanName = (name || "").replace(/[|[\]\r\n]/g, "").trim();
+  return cleanName ? `Name: ${cleanName} | ${base}` : base;
 }
 
-const CONTACT_MESSAGE_RE = /^\s*(\+\d{1,3}) (\d{4,14}), ZIP: (.+?) \[([A-Z]{2})\]\s*$/;
+const CONTACT_MESSAGE_RE = /^\s*(?:Name:\s*([^|\r\n]{2,60}?)\s*\|\s*)?(\+\d{1,3}) (\d{4,14}), ZIP: (.+?) \[([A-Z]{2})\]\s*$/;
 
 /** Parses and re-validates a formatContactMessage() string; null when it isn't one or fails validation. */
-export function parseContactMessage(msg: string): { phone: string; zip: string } | null {
+export function parseContactMessage(msg: string): { name?: string; phone: string; zip: string } | null {
   const m = msg.match(CONTACT_MESSAGE_RE);
-  const c = m && getCountry(m[4]);
-  if (!m || !c || m[1] !== `+${c.dial}`) return null;
-  const phone = normalizePhone(c.iso, `${m[1]}${m[2]}`);
-  const zip = normalizePostal(c.iso, m[3]);
-  return phone.ok && zip.ok ? { phone: phone.value, zip: zip.value } : null;
+  const c = m && getCountry(m[5]);
+  if (!m || !c || m[2] !== `+${c.dial}`) return null;
+  const phone = normalizePhone(c.iso, `${m[2]}${m[3]}`);
+  const zip = normalizePostal(c.iso, m[4]);
+  if (!phone.ok || !zip.ok) return null;
+  const parsedName = m[1] ? m[1].trim() : undefined;
+  return parsedName ? { name: parsedName, phone: phone.value, zip: zip.value } : { phone: phone.value, zip: zip.value };
 }
