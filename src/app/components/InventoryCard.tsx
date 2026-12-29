@@ -66,33 +66,39 @@ export default function InventoryCard({ item }: InventoryCardProps) {
                 <span className="font-semibold text-slate-800 text-right">{item.transmissionCode}</span>
               </div>
             )}
-            <div className="flex justify-between">
-              <span className="text-slate-500">Hollander / OEM:</span>
-              <span className="font-semibold text-slate-800">{item.interchangeNumber} / {item.oemPartNumber}</span>
+            {(item.interchangeNumber || item.oemPartNumber) && (
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500 shrink-0">Hollander / OEM:</span>
+                <span className="font-semibold text-slate-800 text-right truncate">
+                  {[item.interchangeNumber, item.oemPartNumber].filter(Boolean).join(' / ')}
+                </span>
+              </div>
+            )}
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500 shrink-0">Donor Mileage:</span>
+              <span className="font-semibold text-slate-800 text-right">{item.donorMileage || 'Verified'}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">Donor Vehicle:</span>
-              <span className="font-semibold text-slate-800">{item.donorMileage}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">Condition:</span>
-              <span className="text-emerald-700 font-medium">Grade A Tested</span>
+            <div className="flex justify-between gap-2">
+              <span className="text-slate-500 shrink-0">Condition:</span>
+              <span className="text-emerald-700 font-medium text-right truncate">
+                {item.condition || 'Grade A Tested'}
+              </span>
             </div>
           </div>
 
           <div className="flex items-center gap-2 text-xs text-slate-600 mb-2">
             <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
-            <span>6-Month Replacement Warranty Included</span>
+            <span className="truncate">{item.warranty || '6-Month Replacement Warranty Included'}</span>
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-600">
             <Truck className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Commercial Freight Dispatch (3-5 Days)</span>
+            <span className="truncate">{item.shipping || 'Commercial Freight Dispatch (3–5 Days)'}</span>
           </div>
         </div>
       </div>
 
       {/* Footer Section with Price & Action */}
-      <div className="p-5 pt-0 border-t border-slate-100 mt-4 flex items-center justify-between">
+      <div className="p-5 pt-4 border-t border-slate-100 mt-4 flex items-center justify-between gap-3">
         <div>
           <span className="text-xs text-slate-600 block">Recycled OEM Price</span>
           <span className="text-2xl font-black text-blue-700">{item.priceFormatted}</span>

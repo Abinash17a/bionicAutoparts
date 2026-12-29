@@ -28,22 +28,30 @@ export async function generateMetadata({ params }: PartDetailPageProps): Promise
     notFound();
   }
 
+  const title =
+    item.seoTitle ||
+    `${item.year} ${item.make} ${item.model} ${item.partName} | Used OEM Part ${item.id}`;
+  const description =
+    item.seoDescription ||
+    `Buy genuine used OEM ${item.year} ${item.make} ${item.model} ${item.partName}. Hollander: ${item.interchangeNumber}, OEM: ${item.oemPartNumber}. ${item.condition || 'Grade A tested'} with 6-month warranty and freight delivery.`;
+
   return {
-    title: `${item.year} ${item.make} ${item.model} ${item.partName} | Used OEM Part ${item.id}`,
-    description: `Buy genuine used OEM ${item.year} ${item.make} ${item.model} ${item.partName}. Hollander: ${item.interchangeNumber}, OEM: ${item.oemPartNumber}. Grade A tested with 6-month warranty and freight delivery.`,
+    title,
+    description,
+    ...(item.seoKeywords && item.seoKeywords.length > 0 ? { keywords: item.seoKeywords } : {}),
     alternates: {
       canonical: `/parts/${item.id}`,
     },
     openGraph: {
-      title: `${item.year} ${item.make} ${item.model} ${item.partName}`,
-      description: `Grade A Tested OEM ${item.partName} with 6-Month Warranty. Stock ID: ${item.id}`,
+      title,
+      description,
       url: `/parts/${item.id}`,
-      images: [{ url: item.image, alt: item.partName }],
+      images: [{ url: item.image, alt: `${item.year} ${item.make} ${item.model} ${item.partName}` }],
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${item.year} ${item.make} ${item.model} ${item.partName}`,
-      description: `Grade A Tested OEM ${item.partName} with 6-Month Warranty. Stock ID: ${item.id}`,
+      title,
+      description,
       images: [item.image],
     },
   };

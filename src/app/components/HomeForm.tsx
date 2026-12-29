@@ -1,37 +1,26 @@
-"use client"
+"use client";
 
-import React, { ReactNode } from "react"
-import {
-  Box,
-  Typography,
-  TextField,
-  MenuItem,
-  Button,
-  Stack,
-  Chip,
-  Divider,
-} from "@mui/material"
-import { Search, DirectionsCar, Build, CalendarToday, Category } from "@mui/icons-material"
+import React from "react";
+import { Search, Car, Wrench, Calendar, Layers, Check } from "lucide-react";
 
 interface HomeFormProps {
-  year: string
-  setYear: (value: string) => void
-  make: string
-  setMake: (value: string) => void
-  model: string
-  setModel: (value: string) => void
-  part: string
-  setPart: (value: string) => void
-  handleSearch: () => void
+  year: string;
+  setYear: (value: string) => void;
+  make: string;
+  setMake: (value: string) => void;
+  model: string;
+  setModel: (value: string) => void;
+  part: string;
+  setPart: (value: string) => void;
+  handleSearch: () => void;
   initialData: {
-    years: string[]
-    makes: string[]
-    models: Record<string, string[]>
-    parts: string[]
-  }
+    years: string[];
+    makes: string[];
+    models: Record<string, string[]>;
+    parts: string[];
+  };
 }
 
-// Car make logos mapping
 const makeLogos: Record<string, string> = {
   AMC: "/car-logos/amc.png",
   Acura: "/car-logos/acura.png",
@@ -102,7 +91,7 @@ const makeLogos: Record<string, string> = {
   Volkswagen: "/car-logos/volkswagen.png",
   Volvo: "/car-logos/volvo.png",
   Western: "/car-logos/western-star.png",
-  Willys: "/car-logos/jeep.png", // Using Jeep as fallback (Willys was acquired by Jeep)
+  Willys: "/car-logos/jeep.png",
   Winnebago: "/car-logos/winnebago.png",
   Yugo: "/car-logos/yugo.png",
 };
@@ -119,417 +108,181 @@ export const HomeForm: React.FC<HomeFormProps> = ({
   handleSearch,
   initialData,
 }) => {
+  const modelsForMake = make ? initialData.models[make] || [] : [];
+  const isComplete = Boolean(year && make && model && part);
+
+  const steps = [
+    { label: "Year", completed: Boolean(year) },
+    { label: "Make", completed: Boolean(make) },
+    { label: "Model", completed: Boolean(model) },
+    { label: "Part", completed: Boolean(part) },
+  ];
 
   return (
-    <Box
-      sx={{
-        py: { xs: 2, sm: 3 },
-        px: { xs: 2, sm: 3 },
-        minHeight: "auto",
-        maxWidth: { xs: "95vw", sm: "400px" },
-        mx: "auto",
-        background: "linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(147, 51, 234, 0.1) 100%)",
-        backdropFilter: "blur(10px)",
-        borderRadius: { xs: 3, sm: 4 },
-        border: "1px solid rgba(255, 255, 255, 0.1)",
-        boxShadow: {
-          xs: "0 4px 20px rgba(0, 0, 0, 0.25)",
-          sm: "0 8px 32px rgba(0, 0, 0, 0.3)"
-        },
-      }}
-    >
-        {/* Header */}
-        <Box textAlign="center" mb={{ xs: 1.5, sm: 2 }}>
-          <Typography
-            component="h2"
-            variant="h5"
-            fontWeight={600}
-            color="#ffffff"
-            mb={0.5}
-            sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}
+    <div className="w-full max-w-[420px] mx-auto p-5 sm:p-6 rounded-2xl bg-slate-900/70 backdrop-blur-md border border-white/20 shadow-2xl">
+      {/* Header */}
+      <div className="text-center mb-4">
+        <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+          Find Auto Parts
+        </h2>
+        <p className="text-xs sm:text-sm text-blue-100/85 mt-0.5">
+          Search our nationwide OEM inventory step by step
+        </p>
+      </div>
+
+      {/* Progress Pills */}
+      <div className="flex items-center justify-center gap-1.5 mb-4 flex-wrap">
+        {steps.map((step) => (
+          <span
+            key={step.label}
+            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-colors ${
+              step.completed
+                ? "bg-emerald-500 text-white"
+                : "bg-white/10 text-blue-100 border border-white/20"
+            }`}
           >
-            Find Auto Parts
-          </Typography>
-          <Typography
-            variant="body2"
-            color="#e2e8f0"
-            mb={1}
-            sx={{ fontSize: { xs: "0.8rem", sm: "0.875rem" } }}
+            {step.completed && <Check className="w-3 h-3" />}
+            {step.label}
+          </span>
+        ))}
+      </div>
+
+      {/* Form Fields */}
+      <div className="space-y-3">
+        {/* Year */}
+        <div>
+          <label
+            htmlFor="vehicle-year"
+            className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-white mb-1"
           >
-            Search our inventory step by step
-          </Typography>
-        </Box>
+            <Calendar className="w-4 h-4 text-blue-300" />
+            Vehicle Year
+          </label>
+          <select
+            id="vehicle-year"
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+            className={`w-full px-3 py-2.5 rounded-lg text-sm font-medium text-slate-900 border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors ${
+              year ? "bg-sky-50 border-blue-400" : "bg-white border-slate-200"
+            }`}
+          >
+            <option value="">Choose year</option>
+            {initialData.years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+        </div>
 
-        {/* Progress Steps */}
-        <Stack
-          direction="row"
-          spacing={{ xs: 0.5, sm: 1 }}
-          mb={{ xs: 1.5, sm: 2 }}
-          justifyContent="center"
-        >
-          {[
-            { label: "Year", completed: !!year },
-            { label: "Make", completed: !!make },
-            { label: "Model", completed: !!model },
-            { label: "Part", completed: !!part }
-          ].map((step, index) => (
-            <Chip
-              key={index}
-              label={step.label}
-              size="small"
-              variant={step.completed ? "filled" : "outlined"}
-              color={step.completed ? "success" : "default"}
-              sx={{
-                fontSize: { xs: "0.7rem", sm: "0.75rem" },
-                height: { xs: 20, sm: 24 },
-                "& .MuiChip-label": {
-                  px: { xs: 0.5, sm: 1 }
-                }
-              }}
-            />
-          ))}
-        </Stack>
-
-        {/* Form Fields */}
-        <Stack spacing={{ xs: 1, sm: 1.5 }}>
-          {/* Year Field */}
-          <Box>
-            <Typography
-              variant="body2"
-              fontWeight={500}
-              color="#ffffff"
-              mb={{ xs: 0.5, sm: 1 }}
-              sx={{ fontSize: { xs: "0.8rem", sm: "0.875rem" } }}
-            >
-              <CalendarToday sx={{
-                fontSize: { xs: 14, sm: 16 },
-                mr: 1,
-                verticalAlign: "middle",
-                color: "#e2e8f0"
-              }} />
-              Vehicle Year
-            </Typography>
-            <TextField
-              id="vehicle-year"
-              select
-              fullWidth
-              value={year}
-              onChange={(e) => setYear(e.target.value)}
-              size="small"
-              inputProps={{ 'aria-label': 'Vehicle Year' }}
-              SelectProps={{
-                displayEmpty: true,
-                renderValue: (selected: unknown): ReactNode => {
-                  if (!selected || selected === '') {
-                    return <span style={{ color: '#000000' }}>Choose year</span>;
-                  }
-                  return selected as string;
-                }
-              }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: 2,
-                  backgroundColor: year ? "#f0f9ff" : "#ffffff",
-                  "&:hover fieldset": {
-                    borderColor: "#3b82f6",
-                  },
-                  "&.Mui-focused fieldset": {
-                    borderColor: "#3b82f6",
-                    borderWidth: "1px",
-                  },
-                }
-              }}
-            >
-              <MenuItem value="" disabled sx={{ color: "#000000" }}>
-                Choose year
-              </MenuItem>
-              {initialData.years.map((y) => (
-                <MenuItem key={y} value={y}>
-                  {y}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Box>
-
-          <Divider sx={{ my: 1 }} />
-
-          {/* Make Field */}
-          <Box>
-            <Typography
-              variant="body2"
-              fontWeight={500}
-              color="#ffffff"
-              mb={{ xs: 0.5, sm: 1 }}
-              sx={{ fontSize: { xs: "0.8rem", sm: "0.875rem" } }}
-            >
-              <DirectionsCar sx={{
-                fontSize: { xs: 14, sm: 16 },
-                mr: 1,
-                verticalAlign: "middle",
-                color: "#e2e8f0"
-              }} />
-              Vehicle Make
-            </Typography>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <TextField
+        {/* Make */}
+        <div>
+          <label
+            htmlFor="vehicle-make"
+            className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-white mb-1"
+          >
+            <Car className="w-4 h-4 text-blue-300" />
+            Vehicle Make
+          </label>
+          <div className="flex items-center gap-2">
+            <select
               id="vehicle-make"
-              select
-              fullWidth
               value={make}
               onChange={(e) => {
-                setMake(e.target.value)
-                setModel('')
+                setMake(e.target.value);
+                setModel("");
               }}
-              size="small"
-              disabled={!year}
-              inputProps={{ 'aria-label': 'Vehicle Make' }}
-              SelectProps={{
-                displayEmpty: true,
-                renderValue: (selected: unknown): ReactNode => {
-                  if (!selected || selected === '') {
-                    return <span style={{ color: '#000000' }}>Choose make</span>;
-                  }
-                  return selected as string;
-                }
-              }}
-              sx={{
-                flex: 1,
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: 2,
-                  backgroundColor: make ? "#f0f9ff" : year ? "#ffffff" : "#f8fafc",
-                  "&:hover fieldset": year ? {
-                    borderColor: "#3b82f6",
-                  } : {},
-                  "&.Mui-focused fieldset": year ? {
-                    borderColor: "#3b82f6",
-                    borderWidth: "1px",
-                  } : {},
-                }
-              }}
+              className={`flex-1 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-900 border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors ${
+                make ? "bg-sky-50 border-blue-400" : "bg-white border-slate-200"
+              }`}
             >
-              <MenuItem value="" disabled sx={{ color: "#000000" }}>
-                Choose make
-              </MenuItem>
+              <option value="">Choose make</option>
               {initialData.makes.map((m) => (
-                <MenuItem key={m} value={m}>
-                  {m}
-                </MenuItem>
+                <option key={m} value={m}>
+                  {m.replace(/_/g, " ")}
+                </option>
               ))}
-            </TextField>
-            {/* Selected Make Logo on the right */}
+            </select>
             {make && makeLogos[make] && (
-              <Box
-                sx={{
-                  width: { xs: 70, sm: 85 },
-                  height: { xs: 70, sm: 85 },
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  p: { xs: 1, sm: 1.25 }
-                }}
-              >
+              <div className="w-10 h-10 rounded-lg bg-white p-1.5 flex items-center justify-center shrink-0 shadow-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={makeLogos[make]}
-                  alt={make}
-                  style={{
-                    maxWidth: '100%',
-                    maxHeight: '100%',
-                    width: 'auto',
-                    height: 'auto',
-                    objectFit: 'contain',
-                    filter: 'drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2))'
-                  }}
+                  alt={`${make} logo`}
+                  className="max-w-full max-h-full object-contain"
                 />
-              </Box>
+              </div>
             )}
-            </Box>
-            {!year && (
-              <Typography variant="caption" color="#d1d5db" mt={0.5}>
-                Select year first
-              </Typography>
-            )}
-          </Box>
+          </div>
+        </div>
 
-          <Divider sx={{ my: 1 }} />
+        {/* Model */}
+        <div>
+          <label
+            htmlFor="vehicle-model"
+            className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-white mb-1"
+          >
+            <Layers className="w-4 h-4 text-blue-300" />
+            Vehicle Model
+          </label>
+          <select
+            id="vehicle-model"
+            value={model}
+            disabled={!make}
+            onChange={(e) => setModel(e.target.value)}
+            className={`w-full px-3 py-2.5 rounded-lg text-sm font-medium text-slate-900 border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed ${
+              model ? "bg-sky-50 border-blue-400" : "bg-white border-slate-200"
+            }`}
+          >
+            <option value="">{make ? "Choose model" : "Select make first"}</option>
+            {modelsForMake.map((mod) => (
+              <option key={mod} value={mod}>
+                {mod}
+              </option>
+            ))}
+          </select>
+        </div>
 
-          {/* Model Field */}
-          <Box>
-            <Typography
-              variant="body2"
-              fontWeight={500}
-              color="#ffffff"
-              mb={{ xs: 0.5, sm: 1 }}
-              sx={{ fontSize: { xs: "0.8rem", sm: "0.875rem" } }}
-            >
-              <Category sx={{
-                fontSize: { xs: 14, sm: 16 },
-                mr: 1,
-                verticalAlign: "middle",
-                color: "#e2e8f0"
-              }} />
-              Vehicle Model
-            </Typography>
-            <TextField
-              id="vehicle-model"
-              select
-              fullWidth
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              size="small"
-              disabled={!make}
-              inputProps={{ 'aria-label': 'Vehicle Model' }}
-              SelectProps={{
-                displayEmpty: true,
-                renderValue: (selected: unknown): ReactNode => {
-                  if (!selected || selected === '') {
-                    return <span style={{ color: '#000000' }}>Choose model</span>;
-                  }
-                  return selected as string;
-                }
-              }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: 2,
-                  backgroundColor: model ? "#f0f9ff" : make ? "#ffffff" : "#f8fafc",
-                  "&:hover fieldset": make ? {
-                    borderColor: "#3b82f6",
-                  } : {},
-                  "&.Mui-focused fieldset": make ? {
-                    borderColor: "#3b82f6",
-                    borderWidth: "1px",
-                  } : {},
-                }
-              }}
-            >
-              <MenuItem value="" disabled sx={{ color: "#000000" }}>
-                Choose model
-              </MenuItem>
-              {make &&
-                initialData.models[make]?.map((mod) => (
-                  <MenuItem key={mod} value={mod}>
-                    {mod}
-                  </MenuItem>
-                ))}
-            </TextField>
-            {!make && (
-              <Typography variant="caption" color="#d1d5db" mt={0.5}>
-                Select make first
-              </Typography>
-            )}
-          </Box>
+        {/* Part */}
+        <div>
+          <label
+            htmlFor="vehicle-part"
+            className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-white mb-1"
+          >
+            <Wrench className="w-4 h-4 text-blue-300" />
+            Select Part
+          </label>
+          <select
+            id="vehicle-part"
+            value={part}
+            onChange={(e) => setPart(e.target.value)}
+            className={`w-full px-3 py-2.5 rounded-lg text-sm font-medium text-slate-900 border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors ${
+              part ? "bg-sky-50 border-blue-400" : "bg-white border-slate-200"
+            }`}
+          >
+            <option value="">Choose part</option>
+            {initialData.parts.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        </div>
 
-          <Divider sx={{ my: 1 }} />
-
-          {/* Part Field */}
-          <Box>
-            <Typography
-              variant="body2"
-              fontWeight={500}
-              color="#ffffff"
-              mb={{ xs: 0.5, sm: 1 }}
-              sx={{ fontSize: { xs: "0.8rem", sm: "0.875rem" } }}
-            >
-              <Build sx={{
-                fontSize: { xs: 14, sm: 16 },
-                mr: 1,
-                verticalAlign: "middle",
-                color: "#e2e8f0"
-              }} />
-              Part Type
-            </Typography>
-            <TextField
-              id="vehicle-part"
-              select
-              fullWidth
-              value={part}
-              onChange={(e) => setPart(e.target.value)}
-              size="small"
-              inputProps={{ 'aria-label': 'Part Type' }}
-              SelectProps={{
-                displayEmpty: true,
-                renderValue: (selected: unknown): ReactNode => {
-                  if (!selected || selected === '') {
-                    return <span style={{ color: '#000000' }}>Choose part</span>;
-                  }
-                  return selected as string;
-                }
-              }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: 2,
-                  backgroundColor: part ? "#f0f9ff" : "#ffffff",
-                  "&:hover fieldset": {
-                    borderColor: "#3b82f6",
-                  },
-                  "&.Mui-focused fieldset": {
-                    borderColor: "#3b82f6",
-                    borderWidth: "1px",
-                  },
-                }
-              }}
-            >
-              <MenuItem value="" disabled sx={{ color: "#000000" }}>
-                Choose part
-              </MenuItem>
-              {initialData.parts.map((p) => (
-                <MenuItem key={p} value={p}>
-                  {p}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Box>
-        </Stack>
-
-                 {/* Search Button */}
-         <Button
-           fullWidth
-           variant="contained"
-           size="large"
-           onClick={handleSearch}
-           disabled={!year || !make || !model || !part}
-           startIcon={<Search sx={{ fontSize: { xs: 18, sm: 20 } }} />}
-           sx={{
-             mt: { xs: 1.5, sm: 2 },
-             py: { xs: 1.2, sm: 1.5 },
-            borderRadius: 2,
-            background: (year && make && model && part)
-              ? "#3b82f6"
-              : "#e2e8f0",
-            color: (year && make && model && part)
-              ? "#ffffff"
-              : "#94a3b8",
-            fontWeight: 600,
-            fontSize: { xs: "0.875rem", sm: "1rem" },
-            textTransform: "none",
-            boxShadow: "none",
-            "&:hover": (year && make && model && part) ? {
-              background: "#2563eb",
-              boxShadow: "0 4px 12px rgba(59, 130, 246, 0.3)",
-            } : {
-              background: "#e2e8f0",
-              boxShadow: "none",
-            },
-            "&:disabled": {
-              background: "#e2e8f0",
-              color: "#94a3b8",
-            },
-          }}
+        {/* Submit Button */}
+        <button
+          type="button"
+          onClick={handleSearch}
+          className={`w-full mt-2 py-3 px-4 rounded-xl font-bold text-sm sm:text-base text-white inline-flex items-center justify-center gap-2 shadow-lg transition-all duration-200 ${
+            isComplete
+              ? "bg-blue-600 hover:bg-blue-500 active:scale-[0.99]"
+              : "bg-blue-600/90 hover:bg-blue-600"
+          }`}
         >
-          Complete all fields to Search Parts
-        </Button>
-
-                 {/* Footer */}
-         <Typography
-           variant="caption"
-           color="#d1d5db"
-           textAlign="center"
-           display="block"
-           mt={{ xs: 1, sm: 1.5 }}
-           sx={{ fontSize: { xs: "0.7rem", sm: "0.75rem" } }}
-         >
-           ✓ Quality parts • ✓ Fast shipping • ✓ 6 Month warranty
-         </Typography>
-    </Box>
-  )
-}
-
+          <Search className="w-4 h-4" />
+          Search &amp; Get Free Quote
+        </button>
+      </div>
+    </div>
+  );
+};

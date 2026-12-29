@@ -1,22 +1,42 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { CategoryMeta, InventoryItem } from '@/lib/inventory/inventoryRepository';
 import InventoryCard from '../components/InventoryCard';
-import { Search, ChevronRight, Layers } from 'lucide-react';
+import { Search, ChevronRight, Layers, X } from 'lucide-react';
 
-const POPULAR_MAKES = [
-  { name: 'Toyota', slug: 'toyota', logo: '/car-logos/toyota.png' },
-  { name: 'Ford', slug: 'ford', logo: '/car-logos/ford.png' },
-  { name: 'Chevy', slug: 'chevy', logo: '/car-logos/chevrolet.png' },
-  { name: 'Honda', slug: 'honda', logo: '/car-logos/honda.png' },
-  { name: 'BMW', slug: 'bmw', logo: '/car-logos/bmw.png' },
-  { name: 'Nissan', slug: 'nissan', logo: '/car-logos/nissan.png' },
-  { name: 'Jeep', slug: 'jeep', logo: '/car-logos/jeep.png' },
-  { name: 'Dodge', slug: 'dodge', logo: '/car-logos/dodge.png' },
-];
+const MAKE_LOGO_MAP: Record<string, string> = {
+  toyota: '/car-logos/toyota.png',
+  ford: '/car-logos/ford.png',
+  chevrolet: '/car-logos/chevrolet.png',
+  chevy: '/car-logos/chevrolet.png',
+  honda: '/car-logos/honda.png',
+  bmw: '/car-logos/bmw.png',
+  nissan: '/car-logos/nissan.png',
+  jeep: '/car-logos/jeep.png',
+  dodge: '/car-logos/dodge.png',
+  ram: '/car-logos/ram.png',
+  gmc: '/car-logos/gmc.png',
+  subaru: '/car-logos/subaru.png',
+  hyundai: '/car-logos/hyundai.png',
+  kia: '/car-logos/kia.png',
+  'mercedes-benz': '/car-logos/mercedes-benz.png',
+  audi: '/car-logos/audi.png',
+  lexus: '/car-logos/lexus.png',
+  acura: '/car-logos/acura.png',
+  infiniti: '/car-logos/infiniti.png',
+  volkswagen: '/car-logos/volkswagen.png',
+  mazda: '/car-logos/mazda.png',
+  chrysler: '/car-logos/chrysler.png',
+  cadillac: '/car-logos/cadillac.png',
+  buick: '/car-logos/buick.png',
+  volvo: '/car-logos/volvo.png',
+  tesla: '/car-logos/tesla.png',
+  porsche: '/car-logos/porsche.png',
+  lincoln: '/car-logos/lincoln.png',
+};
 
 interface PartsHubClientProps {
   initialCategories?: CategoryMeta[];
@@ -30,22 +50,74 @@ export default function PartsHubClient({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
-  const categories = (initialCategories || []).filter(c => c.slug !== 'used-auto-parts');
+  const categories = (initialCategories || []).filter((c) => c.slug !== 'used-auto-parts');
+  const inventorySource = useMemo(() => initialInventory || [], [initialInventory]);
 
-  const inventorySource = initialInventory !== undefined
-    ? initialInventory
-    : [];
+  // Dynamically derive available makes from real inventory so zero links 404
+  const activeMakeLinks = useMemo(() => {
+    const map = new Map<
+      string,
+      { name: string; slug: string; categorySlug: string; count: number; logo?: string }
+    >();
 
-  const filteredInventory = inventorySource.filter((item) => {
-    const matchesCategory = selectedCategory === 'all' || item.categorySlug === selectedCategory;
-    const matchesSearch =
-      searchQuery.trim() === '' ||
-      item.partName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.make.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.model.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.id.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
+    for (const item of inventorySource) {
+      const key = item.makeSlug.toLowerCase();
+      const existing = map.get(key);
+      if (!existing) {
+        map.set(key, {
+          name: item.make,
+          slug: item.makeSlug,
+          categorySlug: item.categorySlug,
+          count: 1,
+          logo: MAKE_LOGO_MAP[key],
+        });
+      } else {
+        existing.count += 1;
+        // Prefer used-engines hub when available for the make
+        if (item.categorySlug === 'used-engines') {
+          existing.categorySlug = 'used-engines';
+        }
+      }
+    }
+
+    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  }, [inventorySource]);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const item of inventorySource) {
+      counts[item.categorySlug] = (counts[item.categorySlug] || 0) + 1;
+    }
+    return counts;
+  }, [inventorySource]);
+
+  const filteredInventory = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return inventorySource.filter((item) => {
+      const matchesCategory =
+        selectedCategory === 'all' || item.categorySlug === selectedCategory;
+      if (!matchesCategory) return false;
+      if (!q) return true;
+
+      const haystack = [
+        item.partName,
+        item.make,
+        item.model,
+        String(item.year),
+        item.id,
+        item.categoryName,
+        item.engineCode || '',
+        item.transmissionCode || '',
+        item.oemPartNumber || '',
+        item.interchangeNumber || '',
+        item.trim || '',
+      ]
+        .join(' ')
+        .toLowerCase();
+
+      return q.split(/\s+/).every((token) => haystack.includes(token));
+    });
+  }, [inventorySource, selectedCategory, searchQuery]);
 
   return (
     <div className="space-y-12">
@@ -54,7 +126,9 @@ export default function PartsHubClient({
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-2xl font-bold text-slate-900">Explore by Category</h2>
-            <p className="text-slate-500 text-sm">Select a major component family to view certified recycled OEM assemblies</p>
+            <p className="text-slate-500 text-sm">
+              Select a major component family to view certified recycled OEM assemblies
+            </p>
           </div>
         </div>
 
@@ -95,34 +169,47 @@ export default function PartsHubClient({
         </div>
       </section>
 
-      {/* Popular Makes Shortcut */}
-      <section className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200">
-        <h2 className="text-xl font-bold text-slate-900 mb-2">Browse by Vehicle Make</h2>
-        <p className="text-slate-500 text-sm mb-6">Direct access to recycled OEM engines, transmissions, and parts for top automakers</p>
+      {/* Dynamic In-Stock Makes Shortcut (Zero 404 Links) */}
+      {activeMakeLinks.length > 0 && (
+        <section className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200">
+          <h2 className="text-xl font-bold text-slate-900 mb-2">Browse by Vehicle Make</h2>
+          <p className="text-slate-500 text-sm mb-6">
+            Direct access to verified in-stock recycled OEM assemblies by automaker
+          </p>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-4">
-          {POPULAR_MAKES.map((make) => (
-            <Link
-              key={make.slug}
-              href={`/used-engines/${make.slug}`}
-              className="flex flex-col items-center p-3 rounded-xl border border-slate-100 hover:border-blue-500 hover:bg-blue-50/40 transition-all text-center group"
-            >
-              <div className="w-12 h-12 relative mb-2 flex items-center justify-center">
-                <Image
-                  src={make.logo}
-                  alt={`${make.name} logo`}
-                  width={40}
-                  height={40}
-                  className="object-contain max-h-10 group-hover:scale-110 transition-transform"
-                />
-              </div>
-              <span className="text-xs font-bold text-slate-800 group-hover:text-blue-600">
-                {make.name}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-4">
+            {activeMakeLinks.map((make) => (
+              <Link
+                key={make.slug}
+                href={`/${make.categorySlug}/${make.slug}`}
+                className="flex flex-col items-center p-3 rounded-xl border border-slate-100 hover:border-blue-500 hover:bg-blue-50/40 transition-all text-center group"
+              >
+                <div className="w-12 h-12 relative mb-2 flex items-center justify-center">
+                  {make.logo ? (
+                    <Image
+                      src={make.logo}
+                      alt={`${make.name} logo`}
+                      width={40}
+                      height={40}
+                      className="object-contain max-h-10 group-hover:scale-110 transition-transform"
+                    />
+                  ) : (
+                    <span className="w-10 h-10 rounded-full bg-slate-100 text-slate-700 font-bold text-sm flex items-center justify-center">
+                      {make.name.slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <span className="text-xs font-bold text-slate-800 group-hover:text-blue-600">
+                  {make.name}
+                </span>
+                <span className="text-[10px] text-slate-400 mt-0.5">
+                  {make.count} {make.count === 1 ? 'part' : 'parts'}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Interactive Inventory Explorer & Search */}
       <section>
@@ -135,21 +222,32 @@ export default function PartsHubClient({
           </div>
 
           {/* Search Bar */}
-          <div className="relative w-full md:w-80">
+          <div className="relative w-full md:w-96">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search model, engine code, ID..."
+              placeholder="Search year, make, model, engine, OEM #, ID..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 
         {/* Category Pills Filter */}
-        <div className="flex flex-wrap gap-2 mb-6">
+        <div className="flex flex-wrap items-center gap-2 mb-6">
           <button
+            type="button"
             onClick={() => setSelectedCategory('all')}
             className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
               selectedCategory === 'all'
@@ -161,6 +259,7 @@ export default function PartsHubClient({
           </button>
           {categories.map((c) => (
             <button
+              type="button"
               key={c.slug}
               onClick={() => setSelectedCategory(c.slug)}
               className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${
@@ -169,9 +268,21 @@ export default function PartsHubClient({
                   : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
               }`}
             >
-              {c.shortTitle}
+              {c.shortTitle} ({categoryCounts[c.slug] || 0})
             </button>
           ))}
+          {(searchQuery || selectedCategory !== 'all') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedCategory('all');
+              }}
+              className="ml-auto text-xs font-semibold text-blue-600 hover:text-blue-800 underline"
+            >
+              Reset filters
+            </button>
+          )}
         </div>
 
         {/* Results Grid */}
