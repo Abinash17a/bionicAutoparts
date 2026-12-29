@@ -11,6 +11,8 @@ import InventoryCard from '../../../../components/InventoryCard';
 import VehicleQuoteBox from '../../../../components/VehicleQuoteBox';
 import { ShieldCheck, Truck, ChevronRight, CheckCircle2 } from 'lucide-react';
 
+export const revalidate = 3600;
+
 interface ModelPageProps {
   params: { category: string; make: string; model: string };
 }
@@ -36,6 +38,18 @@ export async function generateMetadata({ params }: ModelPageProps): Promise<Meta
     description: `Find certified recycled OEM ${makeName} ${modelName} ${category.shortTitle.toLowerCase()} with verified mileage, compression/bench testing, 6-month warranty, and fast nationwide delivery.`,
     alternates: {
       canonical: `/${category.slug}/${makeSlug}/${modelSlug}`,
+    },
+    openGraph: {
+      title: `Used ${makeName} ${modelName} ${category.shortTitle} | OEM Replacement & Warranty`,
+      description: `Find certified recycled OEM ${makeName} ${modelName} ${category.shortTitle.toLowerCase()} with 6-month warranty and fast nationwide delivery.`,
+      url: `/${category.slug}/${makeSlug}/${modelSlug}`,
+      images: [{ url: category.image, alt: `Used ${makeName} ${modelName} ${category.shortTitle}` }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `Used ${makeName} ${modelName} ${category.shortTitle} | OEM Replacement & Warranty`,
+      description: `Find certified recycled OEM ${makeName} ${modelName} ${category.shortTitle.toLowerCase()} with 6-month warranty.`,
+      images: [category.image],
     },
   };
 }
@@ -99,6 +113,16 @@ export default async function ModelPage({ params }: ModelPageProps) {
         name: `Used ${makeName} ${modelName} ${category.shortTitle}`,
         description: `Certified recycled OEM ${makeName} ${modelName} ${category.shortTitle.toLowerCase()} catalog.`,
         url: `${siteUrl}/${category.slug}/${makeSlug}/${modelSlug}`,
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: items.length,
+          itemListElement: items.slice(0, 20).map((item, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            name: `${item.year} ${item.make} ${item.model} ${item.partName}`,
+            url: `${siteUrl}/parts/${item.id}`,
+          })),
+        },
       },
     ],
   };

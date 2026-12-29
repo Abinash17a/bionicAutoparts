@@ -1,7 +1,6 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Facebook, Twitter, Instagram, Linkedin } from "lucide-react";
 import { ClickToRevealEmail } from "./ProtectedEmail";
 
 export default function Footer() {
@@ -31,7 +30,7 @@ export default function Footer() {
             <div className="flex items-center mb-4 md:mb-6">
               <Image
                 src="/logo1.png"
-                alt="Bionics Auto Parts Logo"
+                alt="USA Used Auto Parts Logo"
                 width={50}
                 height={50}
                 className="rounded-full mr-3 md:mr-4"
@@ -46,28 +45,6 @@ export default function Footer() {
               We provide reliable, high-quality components to keep your vehicle
               running at peak performance.
             </p>
-            <div className="flex space-x-4">
-              <a href="https://facebook.com" target="_blank" rel="noopener noreferrer"
-                 aria-label="Follow USA Used Auto Parts on Facebook"
-                 className="text-gray-300 hover:text-white transition-colors">
-                <Facebook className="w-4 h-4 md:w-5 md:h-5" />
-              </a>
-              <a href="https://twitter.com" target="_blank" rel="noopener noreferrer"
-                 aria-label="Follow USA Used Auto Parts on Twitter"
-                 className="text-gray-300 hover:text-white transition-colors">
-                <Twitter className="w-4 h-4 md:w-5 md:h-5" />
-              </a>
-              <a href="https://instagram.com" target="_blank" rel="noopener noreferrer"
-                 aria-label="Follow USA Used Auto Parts on Instagram"
-                 className="text-gray-300 hover:text-white transition-colors">
-                <Instagram className="w-4 h-4 md:w-5 md:h-5" />
-              </a>
-              <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer"
-                 aria-label="Follow USA Used Auto Parts on LinkedIn"
-                 className="text-gray-300 hover:text-white transition-colors">
-                <Linkedin className="w-4 h-4 md:w-5 md:h-5" />
-              </a>
-            </div>
           </div>
 
           {/* Quick Links & Commercial Categories */}
@@ -118,7 +95,12 @@ export default function Footer() {
             <div className="space-y-2 md:space-y-3">
               <div>
                 <p className="text-gray-300 text-xs md:text-sm mb-1">Phone</p>
-                <p className="text-white text-sm md:text-base">+1 617 318 7948</p>
+                <a
+                  href="tel:+16173187948"
+                  className="text-white hover:text-blue-300 transition-colors text-sm md:text-base"
+                >
+                  +1 617 318 7948
+                </a>
               </div>
 
               <div>

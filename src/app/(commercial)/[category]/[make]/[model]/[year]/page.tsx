@@ -11,6 +11,8 @@ import InventoryCard from '../../../../../components/InventoryCard';
 import VehicleQuoteBox from '../../../../../components/VehicleQuoteBox';
 import { ShieldCheck, Truck, Wrench, ChevronRight, CircleHelp, Phone } from 'lucide-react';
 
+export const revalidate = 3600;
+
 interface YearModelPageProps {
   params: { category: string; make: string; model: string; year: string };
 }
@@ -42,6 +44,13 @@ export async function generateMetadata({ params }: YearModelPageProps): Promise<
       title: `${year} ${makeName} ${modelName} Used ${category.shortTitle}`,
       description: `Buy tested OEM ${year} ${makeName} ${modelName} used ${category.shortTitle.toLowerCase()} with warranty and freight delivery.`,
       url: `/${category.slug}/${makeSlug}/${modelSlug}/${year}`,
+      images: [{ url: items[0].image || category.image, alt: `${year} ${makeName} ${modelName} Used ${category.shortTitle}` }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${year} ${makeName} ${modelName} Used ${category.shortTitle}`,
+      description: `Buy tested OEM ${year} ${makeName} ${modelName} used ${category.shortTitle.toLowerCase()} with 6-month warranty.`,
+      images: [items[0].image || category.image],
     },
   };
 }
@@ -113,6 +122,16 @@ export default async function YearModelPage({ params }: YearModelPageProps) {
         name: `${year} ${makeName} ${modelName} Used ${category.shortTitle}`,
         description: `Tested recycled OEM ${year} ${makeName} ${modelName} ${category.shortTitle.toLowerCase()} replacement assemblies with verified interchange and 6-month warranty.`,
         url: `${siteUrl}/${category.slug}/${makeSlug}/${modelSlug}/${year}`,
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: items.length,
+          itemListElement: items.map((item, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            name: `${item.year} ${item.make} ${item.model} ${item.partName}`,
+            url: `${siteUrl}/parts/${item.id}`,
+          })),
+        },
       },
     ],
   };
@@ -305,7 +324,7 @@ export default async function YearModelPage({ params }: YearModelPageProps) {
                 Our parts specialists can verify Hollander interchange over the phone right now.
               </p>
               <a
-                href="tel:16175163140"
+                href="tel:+16173187948"
                 className="inline-flex items-center justify-center w-full py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition-colors"
               >
                 (617) 318-7948

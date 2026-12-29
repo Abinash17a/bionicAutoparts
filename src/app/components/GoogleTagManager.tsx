@@ -1,16 +1,18 @@
-
 const GoogleTagManager = () => {
+  const gtmId = process.env.NEXT_PUBLIC_GTM_ID;
+  if (!gtmId) return null;
 
-    return (
-      <noscript>
-        <iframe
-          src="https://www.googletagmanager.com/ns.html?id=AW-16746690398" // Place your GTM code here
-          height="0"
-          width="0"
-          style={{ display: 'none', visibility: 'hidden' }}
-        ></iframe>
-      </noscript>
-    );
-  };
+  return (
+    <noscript>
+      <iframe
+        src={`https://www.googletagmanager.com/ns.html?id=${gtmId}`}
+        height="0"
+        width="0"
+        style={{ display: 'none', visibility: 'hidden' }}
+        title="Google Tag Manager"
+      />
+    </noscript>
+  );
+};
 
-  export default GoogleTagManager;
+export default GoogleTagManager;

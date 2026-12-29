@@ -429,7 +429,7 @@ export default function Contact() {
               </button>
 
               <a
-                href="tel:16175163140"
+                href="tel:+16173187948"
                 className="inline-flex items-center justify-center px-6 py-3 border-2 border-blue-600 rounded-xl text-blue-900 font-bold hover:bg-blue-100 transition-all"
               >
                 <Phone className="mr-2 w-4 h-4 text-blue-600" />

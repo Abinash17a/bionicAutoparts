@@ -1,20 +1,10 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import Image from "next/image"
-import {
-  Box,
-  Button,
-  IconButton,
-  Drawer,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemText,
-} from "@mui/material"
-import { Menu as MenuIcon, Close as CloseIcon } from "@mui/icons-material"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import * as React from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Menu, X } from "lucide-react";
 
 const NAV_ITEMS = [
   { title: "Home", path: "/" },
@@ -24,244 +14,144 @@ const NAV_ITEMS = [
   { title: "About", path: "/about-us" },
   { title: "Contact", path: "/contact" },
   { title: "Blogs", path: "/blogs" },
-]
+];
 
 export default function Header() {
-  const pathname = usePathname()
-  const [mobileOpen, setMobileOpen] = React.useState(false)
-  const isHome = pathname === "/"
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = React.useState(false);
+  const isHome = pathname === "/";
 
-  const handleDrawerToggle = () => {
-    setMobileOpen(!mobileOpen)
-  }
+  React.useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
 
-  const isActive = (path: string) => pathname === path
+  const isActive = (path: string) => pathname === path;
 
   return (
     <>
       {/* Floating Navigation Card Sitting Directly Over Hero/Page */}
-      <Box
-        component="nav"
+      <nav
         aria-label="Main Navigation"
-        sx={{
-          position: "fixed",
-          top: { xs: "12px", md: "18px" },
-          left: 0,
-          right: 0,
-          width: "100%",
-          display: "flex",
-          justifyContent: "center",
-          zIndex: 1100,
-          pointerEvents: "none",
-          px: { xs: 1.5, sm: 2.5, md: 4 },
-        }}
+        className="fixed top-3 md:top-[18px] left-0 right-0 w-full flex justify-center z-[1100] pointer-events-none px-3 sm:px-5 md:px-8"
       >
-        <Box
-                  sx={{
-                    width: { xs: "94%", sm: "92%", md: "90%" },
-                    maxWidth: "1450px",
-                    height: { xs: "80px", md: "105px" },
-                    pointerEvents: "auto",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    px: { xs: 2, sm: 2.5, md: 3.5, lg: 4 },
-                    backgroundColor: "#ffffff",
-                    borderRadius: { xs: "16px", md: "20px" },
-                    border: "1px solid rgba(226, 232, 240, 0.9)",
-                    boxShadow: "0 10px 30px -5px rgba(0, 0, 0, 0.16), 0 4px 12px -2px rgba(0, 0, 0, 0.08)",
-                    fontFamily: "Arial, 'Helvetica Neue', Helvetica, sans-serif",
-                  }}
-                >
+        <div className="w-[94%] sm:w-[92%] md:w-[90%] max-w-[1450px] h-[80px] md:h-[105px] pointer-events-auto flex items-center justify-between px-4 sm:px-5 md:px-7 lg:px-8 bg-white rounded-2xl md:rounded-[20px] border border-slate-200/90 shadow-[0_10px_30px_-5px_rgba(0,0,0,0.16),0_4px_12px_-2px_rgba(0,0,0,0.08)]">
           {/* Logo + Brand */}
-          <Link href="/" style={{ textDecoration: "none", display: "flex", alignItems: "center" }}>
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                cursor: "pointer",
-                transition: "opacity 0.2s ease, transform 0.2s ease",
-                "&:hover": {
-                  opacity: 0.92,
-                  transform: "scale(1.02)",
-                },
-              }}
-            >
-              <Image
-                src="/logo and landing/usedautopartslogo.png"
-                alt="USA Used Auto Parts"
-                width={380}
-                height={120}
-                sizes="(max-width: 768px) 200px, 280px"
-                className="h-[64px] md:h-[90px] w-auto object-contain"
-                priority
-              />
-            </Box>
+          <Link
+            href="/"
+            className="flex items-center transition-all duration-200 hover:opacity-90 hover:scale-[1.02]"
+          >
+            <Image
+              src="/logo and landing/usedautopartslogo.png"
+              alt="USA Used Auto Parts"
+              width={380}
+              height={120}
+              sizes="(max-width: 768px) 200px, 280px"
+              className="h-[64px] md:h-[90px] w-auto object-contain"
+              priority
+            />
           </Link>
 
           {/* Desktop Navigation */}
-                    <Box
-                      sx={{
-                        display: { xs: "none", md: "flex" },
-                        alignItems: "center",
-                        gap: { md: 0.5, lg: 1.25 },
-                      }}
-                    >
-                      {NAV_ITEMS.map((item) => {
-                        const active = isActive(item.path)
-                        return (
-                          <Button
-                            key={item.title}
-                            component={Link}
-                            href={item.path}
-                            prefetch={true}
-                            sx={{
-                              color: active ? "#2563eb" : "#1f2937",
-                              fontWeight: active ? 700 : 500,
-                              fontSize: { md: "0.85rem", lg: "0.925rem" },
-                              textTransform: "none",
-                              px: { md: 1.25, lg: 1.75 },
-                              py: 0.8,
-                              borderRadius: "10px",
-                              backgroundColor: active ? "rgba(37, 99, 235, 0.08)" : "transparent",
-                              transition: "all 0.2s ease",
-                              fontFamily: "Arial, 'Helvetica Neue', Helvetica, sans-serif",
-                              "&:hover": {
-                                color: "#2563eb",
-                                backgroundColor: active
-                                  ? "rgba(37, 99, 235, 0.12)"
-                                  : "rgba(37, 99, 235, 0.05)",
-                              },
-                            }}
-                          >
-                            {item.title}
-                          </Button>
-                        )
-                      })}
-                    </Box>
+          <div className="hidden md:flex items-center gap-1 lg:gap-2.5">
+            {NAV_ITEMS.map((item) => {
+              const active = isActive(item.path);
+              return (
+                <Link
+                  key={item.title}
+                  href={item.path}
+                  className={`px-2.5 lg:px-3.5 py-2 rounded-[10px] text-[0.85rem] lg:text-[0.925rem] transition-all duration-200 ${
+                    active
+                      ? "text-[#2563eb] font-bold bg-[#2563eb]/10 hover:bg-[#2563eb]/15"
+                      : "text-gray-800 font-medium hover:text-[#2563eb] hover:bg-[#2563eb]/5"
+                  }`}
+                >
+                  {item.title}
+                </Link>
+              );
+            })}
+          </div>
 
           {/* Mobile Menu Button */}
-          <IconButton
-            color="inherit"
-            aria-label="open drawer"
-            edge="end"
-            onClick={handleDrawerToggle}
-            sx={{
-              display: { xs: "flex", md: "none" },
-              color: "#1f2937",
-              p: 1,
-              borderRadius: "10px",
-              "&:hover": {
-                backgroundColor: "rgba(37, 99, 235, 0.06)",
-              },
-            }}
+          <button
+            type="button"
+            aria-label="Open navigation menu"
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen(true)}
+            className="flex md:hidden items-center justify-center text-gray-800 p-2 rounded-[10px] hover:bg-[#2563eb]/5 transition-colors"
           >
-            <MenuIcon />
-          </IconButton>
-        </Box>
-      </Box>
+            <Menu className="w-6 h-6" />
+          </button>
+        </div>
+      </nav>
 
       {/* Spacer for non-home pages so fixed navbar doesn't obscure top content */}
       {!isHome && (
-        <Box
-          sx={{
-            height: { xs: "95px", md: "125px" },
-            width: "100%",
-            visibility: "hidden",
-            pointerEvents: "none",
-          }}
+        <div
+          className="h-[95px] md:h-[125px] w-full pointer-events-none"
           aria-hidden="true"
         />
       )}
 
       {/* Mobile Drawer */}
-      <Drawer
-              variant="temporary"
-              anchor="right"
-              open={mobileOpen}
-              onClose={handleDrawerToggle}
-              ModalProps={{
-                keepMounted: true,
-              }}
-              sx={{
-                display: { xs: "block", md: "none" },
-                "& .MuiDrawer-paper": {
-                  boxSizing: "border-box",
-                  width: 290,
-                  backgroundColor: "#fff",
-                  backgroundImage: "none",
-                  borderLeft: "1px solid #e0e0e0",
-                  fontFamily: "Arial, 'Helvetica Neue', Helvetica, sans-serif",
-                },
-              }}
-            >
-              <Box sx={{ p: 2.5 }}>
-                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
-                  <Link
-                    href="/"
-                    onClick={handleDrawerToggle}
-                    style={{ textDecoration: "none", display: "flex", alignItems: "center" }}
-                  >
-                    <Image
-                      src="/logo and landing/usedautopartslogo.png"
-                      alt="USA Used Auto Parts"
-                      width={260}
-                      height={85}
-                      style={{
-                        height: "60px",
-                        width: "auto",
-                        objectFit: "contain",
-                      }}
-                    />
-                  </Link>
-                  <IconButton onClick={handleDrawerToggle} sx={{ color: "#1f2937" }} aria-label="close menu">
-                    <CloseIcon />
-                  </IconButton>
-                </Box>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-[1200] md:hidden" role="dialog" aria-modal="true" aria-label="Mobile Navigation">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-[1px]"
+            onClick={() => setMobileOpen(false)}
+          />
+          <div className="fixed top-0 right-0 bottom-0 w-[290px] bg-white border-l border-gray-200 shadow-2xl p-5 flex flex-col">
+            <div className="flex items-center justify-between mb-6">
+              <Link
+                href="/"
+                onClick={() => setMobileOpen(false)}
+                className="flex items-center"
+              >
+                <Image
+                  src="/logo and landing/usedautopartslogo.png"
+                  alt="USA Used Auto Parts"
+                  width={260}
+                  height={85}
+                  className="h-[60px] w-auto object-contain"
+                />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Close navigation menu"
+                className="p-2 text-gray-800 rounded-lg hover:bg-gray-100 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
-                <List sx={{ pt: 1 }}>
-                  {NAV_ITEMS.map((item) => {
-                    const active = isActive(item.path)
-                    return (
-                      <ListItem key={item.title} disablePadding>
-                        <ListItemButton
-                          component={Link}
-                          href={item.path}
-                          prefetch={true}
-                          onClick={handleDrawerToggle}
-                          sx={{
-                            borderRadius: "10px",
-                            mb: 0.75,
-                            backgroundColor: active ? "rgba(37, 99, 235, 0.08)" : "transparent",
-                            "&:hover": {
-                              backgroundColor: active
-                                ? "rgba(37, 99, 235, 0.12)"
-                                : "rgba(0, 0, 0, 0.04)",
-                            },
-                            fontFamily: "Arial, 'Helvetica Neue', Helvetica, sans-serif",
-                          }}
-                        >
-                          <ListItemText
-                            primary={item.title}
-                            sx={{
-                              "& .MuiListItemText-primary": {
-                                color: active ? "#2563eb" : "#1f2937",
-                                fontWeight: active ? 700 : 500,
-                                fontSize: "0.95rem",
-                                fontFamily: "Arial, 'Helvetica Neue', Helvetica, sans-serif",
-                                textDecoration: "none",
-                              },
-                            }}
-                          />
-                        </ListItemButton>
-                      </ListItem>
-                    )
-                  })}
-                </List>
-              </Box>
-            </Drawer>
+            <ul className="space-y-1.5 pt-1">
+              {NAV_ITEMS.map((item) => {
+                const active = isActive(item.path);
+                return (
+                  <li key={item.title}>
+                    <Link
+                      href={item.path}
+                      onClick={() => setMobileOpen(false)}
+                      className={`block px-4 py-2.5 rounded-[10px] text-[0.95rem] transition-colors ${
+                        active
+                          ? "text-[#2563eb] font-bold bg-[#2563eb]/10"
+                          : "text-gray-800 font-medium hover:bg-black/5"
+                      }`}
+                    >
+                      {item.title}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      )}
     </>
-  )
+  );
 }
-
-

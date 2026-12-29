@@ -14,6 +14,8 @@ import {
   FileText,
 } from 'lucide-react';
 
+export const revalidate = 3600;
+
 interface PartDetailPageProps {
   params: { id: string };
 }
@@ -38,6 +40,12 @@ export async function generateMetadata({ params }: PartDetailPageProps): Promise
       url: `/parts/${item.id}`,
       images: [{ url: item.image, alt: item.partName }],
     },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${item.year} ${item.make} ${item.model} ${item.partName}`,
+      description: `Grade A Tested OEM ${item.partName} with 6-Month Warranty. Stock ID: ${item.id}`,
+      images: [item.image],
+    },
   };
 }
 
@@ -50,6 +58,8 @@ export default async function PartDetailPage({ params }: PartDetailPageProps) {
   }
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.usausedautopart.com';
+  const absoluteImageUrl = item.image.startsWith('http') ? item.image : `${siteUrl}${item.image}`;
+  const priceValidUntil = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
   // Real Product Schema matching visible content
   const jsonLd = {
@@ -87,7 +97,7 @@ export default async function PartDetailPage({ params }: PartDetailPageProps) {
       {
         '@type': 'Product',
         name: `${item.year} ${item.make} ${item.model} ${item.partName}`,
-        image: [`${siteUrl}${item.image}`],
+        image: [absoluteImageUrl],
         description: item.fitmentNotes,
         sku: item.id,
         mpn: item.oemPartNumber,
@@ -101,12 +111,35 @@ export default async function PartDetailPage({ params }: PartDetailPageProps) {
           url: `${siteUrl}/parts/${item.id}`,
           priceCurrency: 'USD',
           price: item.price,
+          priceValidUntil,
           availability:
             item.availability === 'In Stock'
               ? 'https://schema.org/InStock'
               : 'https://schema.org/PreOrder',
           itemCondition: 'https://schema.org/UsedCondition',
           warranty: item.warranty,
+          shippingDetails: {
+            '@type': 'OfferShippingDetails',
+            shippingDestination: {
+              '@type': 'DefinedRegion',
+              addressCountry: 'US',
+            },
+            deliveryTime: {
+              '@type': 'ShippingDeliveryTime',
+              handlingTime: {
+                '@type': 'QuantitativeValue',
+                minValue: 1,
+                maxValue: 2,
+                unitCode: 'DAY',
+              },
+              transitTime: {
+                '@type': 'QuantitativeValue',
+                minValue: 3,
+                maxValue: 5,
+                unitCode: 'DAY',
+              },
+            },
+          },
           hasMerchantReturnPolicy: {
             '@type': 'MerchantReturnPolicy',
             applicableCountry: 'US',
@@ -287,7 +320,7 @@ export default async function PartDetailPage({ params }: PartDetailPageProps) {
               {/* Instant Call to Order */}
               <div className="space-y-3 mb-6">
                 <a
-                  href="tel:16175163140"
+                  href="tel:+16173187948"
                   className="w-full inline-flex items-center justify-center py-4 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-base shadow-lg hover:shadow-xl transition-all"
                 >
                   <Phone className="w-5 h-5 mr-2" />

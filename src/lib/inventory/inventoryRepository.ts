@@ -178,6 +178,7 @@ function mapPartRowToInventoryItem(row: any): InventoryItem {
     warranty: row.warranty || '',
     shipping: row.shipping || '',
     fitmentNotes: row.fitment_notes || '',
+    updatedAt: row.updated_at || row.created_at || undefined,
   };
 }
 

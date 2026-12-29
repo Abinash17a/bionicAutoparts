@@ -26,6 +26,7 @@ export interface InventoryItem {
   warranty: string;
   shipping: string;
   fitmentNotes: string;
+  updatedAt?: string;
 }
 
 export interface CategoryMeta {

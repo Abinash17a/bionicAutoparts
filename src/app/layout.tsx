@@ -10,7 +10,6 @@ const poppins = Poppins({
   display: "swap",
   variable: "--font-poppins",
 });
-import 'slick-carousel/slick/slick.css';
 import CarCompanySlider from "./components/Companyslider";
 import Script from "next/script";
 import Header from './components/Header';
@@ -47,6 +46,21 @@ export const metadata: Metadata = {
     siteName: "USA Used Auto Parts",
     locale: "en_US",
     url: "/",
+    images: [
+      {
+        url: "/carouselImages/herosectiono.jpg",
+        width: 1200,
+        height: 630,
+        alt: "USA Used Auto Parts — Certified Recycled OEM Engines & Transmissions",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Used Auto Parts Online | Recycled OEM Engines & Transmissions",
+    description:
+      "Find recycled OEM engines, transmissions, body parts and more with 6-month warranty and nationwide freight.",
+    images: ["/carouselImages/herosectiono.jpg"],
   },
   icons: {
     icon: [
@@ -78,7 +92,7 @@ export default function RootLayout({
                   "logo": `${siteUrl}/logo1.png`,
                   "image": `${siteUrl}/logo1.png`,
                   "description": "Nationwide supplier of certified recycled OEM used engines, transmissions, and auto parts with warranty.",
-                  "telephone": "+1-617-516-3140",
+                  "telephone": "+1-617-318-7948",
                   "email": "part@usausedautopart.com",
                   "address": {
                     "@type": "PostalAddress",
@@ -122,6 +136,8 @@ export default function RootLayout({
             }),
           }}
         />
+      </head>
+      <body className={`flex flex-col min-h-screen font-sans ${poppins.className} ${poppins.variable}`}>
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=AW-16746690398"
           strategy="lazyOnload"
@@ -144,8 +160,6 @@ export default function RootLayout({
             `,
           }}
         />
-      </head>
-      <body className={`flex flex-col min-h-screen font-sans ${poppins.className} ${poppins.variable}`}>
         <LoadingProvider>
           <GoogleTagManager />
           <Header />

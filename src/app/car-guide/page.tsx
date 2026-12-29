@@ -9,7 +9,7 @@ import {
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.usausedautopart.com';
 
 export const metadata: Metadata = {
-  title: 'Free US Vehicle Guide & VIN Decoder | Bionic Auto Parts',
+  title: 'Free US Vehicle Guide & VIN Decoder',
   description:
     'Free interactive US vehicle guide powered by official NHTSA vPIC data. Decode 17-character VINs, verify make/model specifications, and check used auto parts inventory.',
   keywords: [
@@ -21,14 +21,22 @@ export const metadata: Metadata = {
     'vPIC database',
   ],
   alternates: {
-    canonical: `${siteUrl}/car-guide`,
+    canonical: '/car-guide',
   },
   openGraph: {
-    title: 'Free US Vehicle Guide & VIN Decoder | Bionic Auto Parts',
+    title: 'Free US Vehicle Guide & VIN Decoder | USA Used Auto Parts',
     description:
       'Search official NHTSA vPIC catalog specifications and check live recycled OEM parts compatibility.',
-    url: `${siteUrl}/car-guide`,
+    url: '/car-guide',
     type: 'website',
+    images: [{ url: '/carouselImages/herosectiono.jpg', alt: 'Free US Vehicle Guide & VIN Decoder' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Free US Vehicle Guide & VIN Decoder | USA Used Auto Parts',
+    description:
+      'Decode 17-character VINs with official NHTSA vPIC data and check recycled OEM parts compatibility.',
+    images: ['/carouselImages/herosectiono.jpg'],
   },
 };
 
@@ -42,7 +50,7 @@ export default function CarGuidePage() {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
-    name: 'Bionic Auto Parts Free US Vehicle Guide',
+    name: 'USA Used Auto Parts Free US Vehicle Guide',
     applicationCategory: 'UtilityApplication',
     operatingSystem: 'All',
     url: `${siteUrl}/car-guide`,

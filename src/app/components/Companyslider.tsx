@@ -1,101 +1,56 @@
-"use client";
-import React, { useEffect, useState } from 'react';
-import Slider from 'react-slick';
+import Image from 'next/image';
 
-const settings = {
-  dots: true,
-  infinite: true,
-  speed: 100,
-  slidesToShow: 3,
-  slidesToScroll: 1,
-  autoplay: true,
-  autoplaySpeed: 1000,
-  arrows: true,
-  responsive: [
-    {
-      breakpoint: 1024,
-      settings: {
-        slidesToShow: 3,
-        slidesToScroll: 1,
-        infinite: true,
-        dots: true,
-      },
-    },
-    {
-      breakpoint: 600,
-      settings: {
-        slidesToShow: 2,
-        slidesToScroll: 1,
-      },
-    },
-    {
-      breakpoint: 480,
-      settings: {
-        slidesToShow: 1,
-        slidesToScroll: 1,
-      },
-    },
-  ],
-};
-
-const carCompanies = [
-  '/sliderImages/BrandLogo_1.png',
-  '/sliderImages/BrandLogo_3.png',
-  '/sliderImages/BrandLogo_4.png',
-  '/sliderImages/BrandLogo_6.png',
-  '/sliderImages/BrandLogo_7.png',
-  '/sliderImages/BrandLogo_8.png',
-  '/sliderImages/BrandLogo_9.png',
-  '/sliderImages/BrandLogo_10.png',
-  '/sliderImages/BrandLogo_12.png',
-  '/sliderImages/BrandLogo_13.png',
-  '/sliderImages/BrandLogo_15.png',
-  '/sliderImages/BrandLogo_16.png',
-  '/sliderImages/BrandLogo_17.png',
-  '/sliderImages/BrandLogo_18.png',
-  '/sliderImages/BrandLogo_19.png',
-  '/sliderImages/BrandLogo_20.png',
-  '/sliderImages/BrandLogo_21.png',
+const CAR_BRAND_LOGOS = [
+  { src: '/sliderImages/BrandLogo_1.png', alt: 'OEM Auto Parts Brand Partner 1' },
+  { src: '/sliderImages/BrandLogo_3.png', alt: 'OEM Auto Parts Brand Partner 2' },
+  { src: '/sliderImages/BrandLogo_4.png', alt: 'OEM Auto Parts Brand Partner 3' },
+  { src: '/sliderImages/BrandLogo_6.png', alt: 'OEM Auto Parts Brand Partner 4' },
+  { src: '/sliderImages/BrandLogo_7.png', alt: 'OEM Auto Parts Brand Partner 5' },
+  { src: '/sliderImages/BrandLogo_8.png', alt: 'OEM Auto Parts Brand Partner 6' },
+  { src: '/sliderImages/BrandLogo_9.png', alt: 'OEM Auto Parts Brand Partner 7' },
+  { src: '/sliderImages/BrandLogo_10.png', alt: 'OEM Auto Parts Brand Partner 8' },
+  { src: '/sliderImages/BrandLogo_12.png', alt: 'OEM Auto Parts Brand Partner 9' },
+  { src: '/sliderImages/BrandLogo_13.png', alt: 'OEM Auto Parts Brand Partner 10' },
+  { src: '/sliderImages/BrandLogo_15.png', alt: 'OEM Auto Parts Brand Partner 11' },
+  { src: '/sliderImages/BrandLogo_16.png', alt: 'OEM Auto Parts Brand Partner 12' },
+  { src: '/sliderImages/BrandLogo_17.png', alt: 'OEM Auto Parts Brand Partner 13' },
+  { src: '/sliderImages/BrandLogo_18.png', alt: 'OEM Auto Parts Brand Partner 14' },
+  { src: '/sliderImages/BrandLogo_19.png', alt: 'OEM Auto Parts Brand Partner 15' },
+  { src: '/sliderImages/BrandLogo_20.png', alt: 'OEM Auto Parts Brand Partner 16' },
+  { src: '/sliderImages/BrandLogo_21.png', alt: 'OEM Auto Parts Brand Partner 17' },
 ];
 
-const CarCompanySlider = () => {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return (
-      <div className="w-4/5 mx-auto py-10 flex items-center justify-center min-h-[150px]">
-        <div className="grid grid-cols-3 gap-6 w-full opacity-60">
-          {carCompanies.slice(0, 3).map((logo, index) => (
-            <div key={index} className="flex justify-center">
-              <img src={logo} alt="Car Company" loading="lazy" decoding="async" className="w-full h-[150px] object-contain" />
+export default function CarCompanySlider() {
+  return (
+    <section aria-label="Supported Automotive Brands" className="w-full overflow-hidden py-10 bg-white">
+      <div className="max-w-7xl mx-auto px-4 overflow-hidden">
+        <div className="flex w-max animate-brand-marquee hover:[animation-play-state:paused]">
+          {[0, 1].map((dup) => (
+            <div
+              key={dup}
+              aria-hidden={dup === 1}
+              className="flex items-center gap-10 pr-10 shrink-0"
+            >
+              {CAR_BRAND_LOGOS.map((logo, index) => (
+                <div
+                  key={`${dup}-${index}`}
+                  className="flex items-center justify-center w-[160px] sm:w-[200px] h-[110px] shrink-0"
+                >
+                  <Image
+                    src={logo.src}
+                    alt={dup === 0 ? logo.alt : ''}
+                    width={200}
+                    height={110}
+                    sizes="200px"
+                    loading="lazy"
+                    className="max-h-[100px] w-auto object-contain"
+                  />
+                </div>
+              ))}
             </div>
           ))}
         </div>
       </div>
-    );
-  }
-
-  return (
-    <div className="w-4/5 mx-auto py-10">
-      <Slider {...settings}>
-        {carCompanies.map((logo, index) => (
-          <div key={index}>
-            <img
-              src={logo}
-              alt={`Car Company ${index + 1}`}
-              loading="lazy"
-              decoding="async"
-              className="w-full h-[150px] object-contain"
-            />
-          </div>
-        ))}
-      </Slider>
-    </div>
+    </section>
   );
-};
-
-export default CarCompanySlider;
+}

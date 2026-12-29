@@ -15,6 +15,14 @@ export const metadata: Metadata = {
     description:
       "Explore expert auto parts guides on recycled OEM engines, transmissions, VIN fitment verification, and buying advice from USA Used Auto Parts.",
     url: "/blogs",
+    images: [{ url: "/blogs/images/auto-salvage-yard-inventory.jpg", alt: "Used Auto Parts Guides" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Used Auto Parts Guides | OEM, Fitment and Buying Advice",
+    description:
+      "Explore expert auto parts guides on recycled OEM engines, transmissions, VIN fitment verification, and buying advice.",
+    images: ["/blogs/images/auto-salvage-yard-inventory.jpg"],
   },
 };
 
