@@ -144,24 +144,54 @@ export const isAnyValidPostal = (v: string) => CONTACT_COUNTRIES.some((c) => c.p
 
 export const isE164 = (v: string) => /^\+[1-9]\d{7,14}$/.test(v);
 
-/** Single-line message the contact form sends through the normal chat flow. */
-export function formatContactMessage(iso: string, phoneE164: string, postal: string, name?: string) {
-  const c = getCountry(iso)!;
-  const base = `+${c.dial} ${phoneE164.slice(c.dial.length + 1)}, ZIP: ${postal} [${iso}]`;
-  const cleanName = (name || "").replace(/[|[\]\r\n]/g, "").trim();
-  return cleanName ? `Name: ${cleanName} | ${base}` : base;
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export function normalizeEmail(input: string): Checked {
+  const clean = (input || "").trim().toLowerCase();
+  if (!clean) return { ok: true, value: "" };
+  if (!EMAIL_RE.test(clean)) {
+    return { ok: false, error: "Please enter a valid email address (e.g. name@example.com)." };
+  }
+  return { ok: true, value: clean };
 }
 
-const CONTACT_MESSAGE_RE = /^\s*(?:Name:\s*([^|\r\n]{2,60}?)\s*\|\s*)?(\+\d{1,3}) (\d{4,14}), ZIP: (.+?) \[([A-Z]{2})\]\s*$/;
+/** Single-line message the contact form sends through the normal chat flow. */
+export function formatContactMessage(
+  iso: string,
+  phoneE164: string,
+  postal: string,
+  name?: string,
+  email?: string
+) {
+  const c = getCountry(iso)!;
+  const segments: string[] = [];
+  const cleanName = (name || "").replace(/[|[\]\r\n]/g, "").trim();
+  const cleanEmail = (email || "").replace(/[|[\]\r\n\s]/g, "").trim().toLowerCase();
+  if (cleanName) segments.push(`Name: ${cleanName}`);
+  if (cleanEmail) segments.push(`Email: ${cleanEmail}`);
+  segments.push(`+${c.dial} ${phoneE164.slice(c.dial.length + 1)}, ZIP: ${postal} [${iso}]`);
+  return segments.join(" | ");
+}
+
+const CONTACT_MESSAGE_RE =
+  /^\s*(?:Name:\s*([^|\r\n]{2,60}?)\s*\|\s*)?(?:Email:\s*([^\s|\r\n]+@[^\s|\r\n]+)\s*\|\s*)?(\+\d{1,3}) (\d{4,14}), ZIP: (.+?) \[([A-Z]{2})\]\s*$/;
 
 /** Parses and re-validates a formatContactMessage() string; null when it isn't one or fails validation. */
-export function parseContactMessage(msg: string): { name?: string; phone: string; zip: string } | null {
+export function parseContactMessage(
+  msg: string
+): { name?: string; email?: string; phone: string; zip: string } | null {
   const m = msg.match(CONTACT_MESSAGE_RE);
-  const c = m && getCountry(m[5]);
-  if (!m || !c || m[2] !== `+${c.dial}`) return null;
-  const phone = normalizePhone(c.iso, `${m[2]}${m[3]}`);
-  const zip = normalizePostal(c.iso, m[4]);
+  const c = m && getCountry(m[6]);
+  if (!m || !c || m[3] !== `+${c.dial}`) return null;
+  const phone = normalizePhone(c.iso, `${m[3]}${m[4]}`);
+  const zip = normalizePostal(c.iso, m[5]);
   if (!phone.ok || !zip.ok) return null;
   const parsedName = m[1] ? m[1].trim() : undefined;
-  return parsedName ? { name: parsedName, phone: phone.value, zip: zip.value } : { phone: phone.value, zip: zip.value };
+  const parsedEmail = m[2] && EMAIL_RE.test(m[2].trim()) ? m[2].trim().toLowerCase() : undefined;
+  return {
+    ...(parsedName ? { name: parsedName } : {}),
+    ...(parsedEmail ? { email: parsedEmail } : {}),
+    phone: phone.value,
+    zip: zip.value,
+  };
 }

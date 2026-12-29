@@ -107,6 +107,7 @@ export async function chat(
   const prevCustomer = currentCtx.customer || {
     name: options?.customerName || null,
     phone: options?.phone || null,
+    email: options?.email || null,
     zip: null,
   };
   const { customer: found, remaining: vehicleMsg } = detectCustomer(
@@ -117,6 +118,7 @@ export async function chat(
   const customer: CustomerContext = {
     name: found.name || (isValidName(prevCustomer.name) ? prevCustomer.name : null),
     phone: found.phone || (isValidPhone(prevCustomer.phone) ? prevCustomer.phone : null),
+    email: found.email || prevCustomer.email || options?.email || null,
     zip: found.zip || (isValidZip(prevCustomer.zip) ? prevCustomer.zip : null),
   };
 
@@ -251,7 +253,7 @@ export async function chat(
       session_id: sessionId,
       customer_name: customer.name,
       phone: customer.phone,
-      email: options?.email || null,
+      email: customer.email || options?.email || null,
       manufacturer: String(updatedCtx.vehicle.manufacturer),
       model: String(updatedCtx.vehicle.model),
       year: Number(updatedCtx.vehicle.year),

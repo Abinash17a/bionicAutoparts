@@ -253,7 +253,7 @@ export async function POST(req: Request) {
       const leadInput = {
         name: ctx.customer.name,
         contact: ctx.customer.phone,
-        email: null,
+        email: ctx.customer.email || null,
         zipCode: ctx.customer.zip || "",
         searchedPartFormatted: partSummary,
         sessionId: sessionId || null,

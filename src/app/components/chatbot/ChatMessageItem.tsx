@@ -79,6 +79,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
       ];
       if (vin) lines.push(`VIN: ${vin}`);
       lines.push(`Name: ${customer.name || "Not provided"}`);
+      if (customer.email) lines.push(`Email: ${customer.email}`);
       lines.push(`Phone: ${customer.phone || "Not provided"}`);
       lines.push(`ZIP code: ${customer.zip || "Not provided"}`);
       return lines.join("\n");
@@ -136,6 +137,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
                 onSubmit={onSendMessage}
                 disabled={isLoading}
                 initialName={message.context?.customer?.name}
+                initialEmail={message.context?.customer?.email}
                 requireName={needsName}
               />
             )}
