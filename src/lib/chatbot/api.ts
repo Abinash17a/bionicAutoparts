@@ -13,6 +13,16 @@ interface SendMessageResult {
 
 const SESSION_STATE_KEY = "bionic_chatbot_state";
 
+function getSavedSessionState(): SessionState | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_STATE_KEY);
+    return raw ? (JSON.parse(raw) as SessionState) : null;
+  } catch {
+    return null;
+  }
+}
+
 function saveSessionState(state: SessionState): void {
   if (typeof window === "undefined") return;
   try {
@@ -50,9 +60,11 @@ export async function sendChatMessage(
   const timeoutId = setTimeout(() => controller.abort(), BOT_CONFIG.requestTimeoutMs);
 
   try {
+    const cachedState = getSavedSessionState();
     const payload: ChatRequestBody = {
       session_id: sessionId,
       message: cleanMessage,
+      ...(cachedState ? { session_state: cachedState } : {}),
     };
 
     const res = await fetch(endpoint, {

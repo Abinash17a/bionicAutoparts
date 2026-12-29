@@ -1,48 +1,58 @@
 import React from "react";
 import { ChatMessage } from "@/lib/chatbot/types";
-import { Wrench } from "lucide-react";
+import { Wrench, CheckCircle2, RotateCcw } from "lucide-react";
+import { ContactFormWidget } from "./ContactFormWidget";
 
 interface ChatMessageItemProps {
   message: ChatMessage;
   isLatestBotMessage?: boolean;
   onSendMessage?: (text: string) => void;
+  onReset?: () => void;
   isLoading?: boolean;
 }
 
 export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
-  ({ message, isLatestBotMessage = false, onSendMessage, isLoading = false }) => {
+  ({
+    message,
+    isLatestBotMessage = false,
+    onSendMessage,
+    onReset,
+    isLoading = false,
+  }) => {
     const isUser = message.sender === "user";
 
     const isRequestComplete = message.category === "REQUEST_COMPLETE";
+    const isAskingContact =
+      message.category === "ASK_PHONE" || message.category === "ASK_ZIP";
 
-    const showWidget =
+    const showContactWidget =
       !isUser &&
       isLatestBotMessage &&
-      isRequestComplete &&
+      isAskingContact &&
       Boolean(onSendMessage);
 
-    // Build review summary data from context when request is complete
+    const showSummaryCard = !isUser && isLatestBotMessage && isRequestComplete;
+
     const getReviewSummary = (): string => {
       const ctx = message.context || {};
       const vehicle = ctx.vehicle || {};
       const part = ctx.part || "";
       const customer = ctx.customer || {};
-      const vehicleLabel =
-        (vehicle.manufacturer ? vehicle.manufacturer + " " : "") +
-        (vehicle.model ? vehicle.model : "") +
-        (vehicle.year ? " " + vehicle.year : "");
-      return (
-        "Vehicle: " +
-        vehicleLabel +
-        "\nPart needed: " +
-        part +
-        "\nName: " +
-        (customer.name || "Not provided") +
-        "\nPhone: " +
-        (customer.phone || "Not provided") +
-        "\nZIP code: " +
-        (customer.zip || "Not provided")
-      );
+      const vehicleLabel = [
+        vehicle.year ? String(vehicle.year) : "",
+        vehicle.manufacturer || vehicle.make || "",
+        vehicle.model || "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+
+      return [
+        `Vehicle: ${vehicleLabel || "Not provided"}`,
+        `Part needed: ${part || "Not provided"}`,
+        `Name: ${customer.name || "Not provided"}`,
+        `Phone: ${customer.phone || "Not provided"}`,
+        `ZIP code: ${customer.zip || "Not provided"}`,
+      ].join("\n");
     };
 
     const timestamp = new Intl.DateTimeFormat("en-US", {
@@ -76,28 +86,35 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
         >
           <div className="whitespace-pre-wrap break-words">{message.text}</div>
 
-          {showWidget && onSendMessage && (
-            <div className="bg-white dark:bg-slate-800 rounded-xl p-4 border border-blue-200 dark:border-slate-700 shadow-sm">
-              <h3 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">Parts Request Summary</h3>
-              <p className="text-slate-600 dark:text-slate-300 whitespace-pre-wrap">{getReviewSummary()}</p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (onSendMessage) {
-                    const summary = getReviewSummary();
-                    onSendMessage(summary);
-                  }
-                }}
-                className="space-y-3"
-              >
+          {showContactWidget && onSendMessage && (
+            <ContactFormWidget
+              onSubmit={onSendMessage}
+              disabled={isLoading}
+            />
+          )}
+
+          {showSummaryCard && (
+            <div className="mt-3 bg-white dark:bg-slate-800 rounded-xl p-3.5 border border-emerald-200 dark:border-emerald-800 shadow-sm text-left">
+              <div className="flex items-center gap-1.5 mb-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                  Request Confirmed
+                </h3>
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-wrap leading-relaxed mb-3">
+                {getReviewSummary()}
+              </p>
+              {onReset && (
                 <button
-                  type="submit"
+                  type="button"
+                  onClick={onReset}
                   disabled={isLoading}
-                  className="w-full bg-[#023047] hover:bg-[#034262] text-white text-xs font-bold py-2 px-3 rounded-lg shadow transition-all active:scale-[0.98] disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-1.5 bg-[#023047] hover:bg-[#034262] text-white text-xs font-bold py-2 px-3 rounded-lg shadow transition-all active:scale-[0.98] disabled:opacity-50"
                 >
-                  {isLoading ? "Submitting…" : "Submit Request"}
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Search Another Part
                 </button>
-              </form>
+              )}
             </div>
           )}
 

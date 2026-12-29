@@ -30,8 +30,8 @@ export const CONTACT_COUNTRIES: ContactCountry[] = [
   { iso: "JP", name: "Japan", flag: "🇯🇵", dial: "81", national: /^[1-9]\d{9}$/, trunk0: true, postal: /^\d{3}-?\d{4}$/, postalExample: "100-0001" },
   { iso: "ES", name: "Spain", flag: "🇪🇸", dial: "34", national: /^[5-9]\d{8}$/, trunk0: false, postal: /^\d{5}$/, postalExample: "28001" },
   { iso: "IT", name: "Italy", flag: "🇮🇹", dial: "39", national: /^\d{9,10}$/, trunk0: false, postal: /^\d{5}$/, postalExample: "00100" }, // Italian landlines keep their leading 0
-  { iso: "BR", name: "Brazil", flag: "≡ƒçº≡ƒç╖", dial: "55", national: /^[1-9]\d{9,10}$/, trunk0: false, postal: /^\d{5}-?\d{3}$/, postalExample: "01310-100" },
-  { iso: "ZA", name: "South Africa", flag: "≡ƒç┐≡ƒçª", dial: "27", national: /^[1-9]\d{8}$/, trunk0: true, postal: /^\d{4}$/, postalExample: "0001" },
+  { iso: "BR", name: "Brazil", flag: "🇧🇷", dial: "55", national: /^[1-9]\d{9,10}$/, trunk0: false, postal: /^\d{5}-?\d{3}$/, postalExample: "01310-100" },
+  { iso: "ZA", name: "South Africa", flag: "🇿🇦", dial: "27", national: /^[1-9]\d{8}$/, trunk0: true, postal: /^\d{4}$/, postalExample: "0001" },
 ];
 
 export const getCountry = (iso: string) => CONTACT_COUNTRIES.find((c) => c.iso === iso);

@@ -129,6 +129,7 @@ export const ChatbotPanel: React.FC<ChatbotPanelProps> = ({
         messages={messages}
         isLoading={isLoading}
         onSendMessage={handleSendMessage}
+        onReset={handleReset}
       />
       <ChatInput onSendMessage={handleSendMessage} disabled={isLoading} />
     </div>
