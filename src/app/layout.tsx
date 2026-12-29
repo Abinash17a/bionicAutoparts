@@ -136,8 +136,6 @@ export default function RootLayout({
             }),
           }}
         />
-      </head>
-      <body className={`flex flex-col min-h-screen font-sans ${poppins.className} ${poppins.variable}`}>
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=AW-16746690398"
           strategy="lazyOnload"
@@ -160,6 +158,8 @@ export default function RootLayout({
             `,
           }}
         />
+      </head>
+      <body className={`flex flex-col min-h-screen font-sans ${poppins.className} ${poppins.variable}`}>
         <LoadingProvider>
           <GoogleTagManager />
           <Header />
