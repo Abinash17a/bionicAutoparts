@@ -131,7 +131,7 @@ export default async function Home() {
             className="z-0"
             priority
           />
-          <div className="absolute inset-0 bg-black bg-opacity-0 z-10" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/75 via-slate-900/55 to-slate-950/45 z-10" />
           <div className="relative z-20 w-full">
             <div className="max-w-7xl mx-auto w-full h-auto px-4 lg:px-6 pt-28 pb-8 md:py-12 lg:pt-36">
               <div className="flex flex-col md:flex-row w-full gap-8 items-center justify-between">

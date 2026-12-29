@@ -28,7 +28,8 @@ export default function FloatingVinSticker() {
         }}
       >
         <span className="whitespace-nowrap font-semibold select-none">
-          Check Part Through VIN
+          <span className="hidden sm:inline">Check Part Through VIN</span>
+          <span className="sm:hidden">VIN Check</span>
         </span>
         <span
           className="vin-sticker-icon-wrapper flex-shrink-0 relative rounded-full bg-white grid place-items-center overflow-hidden transition-colors duration-300 ease-out"

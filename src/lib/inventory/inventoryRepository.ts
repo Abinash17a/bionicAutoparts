@@ -20,10 +20,147 @@ import {
   isValidCategorySlug as rawIsValidCategorySlug,
 } from '../../app/data/inventoryData';
 import { supabaseAdmin } from '../supabase/admin';
+import { db } from '../../app/lib/firebase';
+import { collection, getDocs } from 'firebase/firestore';
 
 export type { InventoryItem, CategoryMeta };
 export { mapPartToCategorySlug, toSlug, formatSlugToName };
 export { CATEGORIES };
+
+// Short-lived in-memory cache for Firestore inventory reads (invalidated immediately on portal writes)
+interface FirebaseInventoryCache {
+  items: InventoryItem[];
+  deletedIds: Set<string>;
+  fetchedAt: number;
+}
+let firebaseInventoryCache: FirebaseInventoryCache | null = null;
+const FIREBASE_CACHE_TTL_MS = 15_000;
+
+export function invalidateInventoryCache(): void {
+  firebaseInventoryCache = null;
+}
+
+function normalizeFirebasePartDoc(docId: string, data: Record<string, any>): InventoryItem {
+  const priceNum = Number(data.price) || 0;
+  const categorySlug = (data.categorySlug || 'used-auto-parts') as InventoryItem['categorySlug'];
+  const catMeta = CATEGORIES[categorySlug] || CATEGORIES['used-auto-parts'];
+  const make = String(data.make || '').trim();
+  const model = String(data.model || '').trim();
+
+  let updatedAtIso: string | undefined;
+  if (typeof data.updatedAt === 'string') {
+    updatedAtIso = data.updatedAt;
+  } else if (data.updatedAt?.toDate) {
+    updatedAtIso = data.updatedAt.toDate().toISOString();
+  } else if (data.updatedAt?.seconds) {
+    updatedAtIso = new Date(data.updatedAt.seconds * 1000).toISOString();
+  }
+
+  return {
+    id: String(data.id || docId).trim(),
+    partName: String(data.partName || '').trim(),
+    categorySlug,
+    categoryName: String(data.categoryName || catMeta?.title || 'Used Auto Parts'),
+    year: Number(data.year) || 0,
+    make,
+    makeSlug: String(data.makeSlug || toSlug(make)),
+    model,
+    modelSlug: String(data.modelSlug || toSlug(model)),
+    trim: data.trim ? String(data.trim) : undefined,
+    engineCode: data.engineCode ? String(data.engineCode) : undefined,
+    transmissionCode: data.transmissionCode ? String(data.transmissionCode) : undefined,
+    oemPartNumber: String(data.oemPartNumber || 'OEM Verified'),
+    interchangeNumber: String(data.interchangeNumber || 'Hollander Verified'),
+    donorVehicle: String(data.donorVehicle || `${data.year || ''} ${make} ${model}`.trim()),
+    donorVin: String(data.donorVin || 'Verified on Request'),
+    donorMileage: String(data.donorMileage || 'Low Mileage Verified'),
+    condition: String(data.condition || 'Grade A — Tested OEM'),
+    image: String(data.image || catMeta?.image || '/cardmpageengine.jpg'),
+    price: priceNum,
+    priceFormatted:
+      data.priceFormatted ||
+      `$${priceNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+    availability: (data.availability || 'In Stock') as InventoryItem['availability'],
+    warranty: String(data.warranty || '6-Month Standard Replacement Warranty'),
+    shipping: String(data.shipping || 'Insured Nationwide Freight (3–5 Business Days)'),
+    fitmentNotes: String(data.fitmentNotes || ''),
+    updatedAt: updatedAtIso,
+    seoTitle: data.seoTitle ? String(data.seoTitle) : undefined,
+    seoDescription: data.seoDescription ? String(data.seoDescription) : undefined,
+    seoKeywords: Array.isArray(data.seoKeywords) ? data.seoKeywords.map(String) : undefined,
+    source: 'firebase',
+  };
+}
+
+async function fetchFirebaseInventory(): Promise<{ items: InventoryItem[]; deletedIds: Set<string> }> {
+  if (
+    firebaseInventoryCache &&
+    Date.now() - firebaseInventoryCache.fetchedAt < FIREBASE_CACHE_TTL_MS
+  ) {
+    return {
+      items: firebaseInventoryCache.items,
+      deletedIds: firebaseInventoryCache.deletedIds,
+    };
+  }
+
+  try {
+    const snap = await getDocs(collection(db, 'inventory_parts'));
+    const items: InventoryItem[] = [];
+    const deletedIds = new Set<string>();
+
+    snap.docs.forEach((docSnap) => {
+      const data = docSnap.data();
+      const id = String(data.id || docSnap.id).trim();
+      if (data.deleted === true) {
+        deletedIds.add(id.toLowerCase());
+        return;
+      }
+      if (!data.partName || !data.make || !data.model) return;
+      items.push(normalizeFirebasePartDoc(docSnap.id, data));
+    });
+
+    // Newest portal additions first
+    items.sort((a, b) => {
+      const ta = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+      const tb = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+      return tb - ta;
+    });
+
+    firebaseInventoryCache = {
+      items,
+      deletedIds,
+      fetchedAt: Date.now(),
+    };
+    return { items, deletedIds };
+  } catch (err) {
+    console.warn('[InventoryRepository] Firebase inventory_parts fetch skipped:', err);
+    return { items: [], deletedIds: new Set() };
+  }
+}
+
+async function getMergedFallbackInventory(): Promise<InventoryItem[]> {
+  const { items: fbItems, deletedIds } = await fetchFirebaseInventory();
+  const seen = new Set<string>();
+  const merged: InventoryItem[] = [];
+
+  for (const item of fbItems) {
+    const key = item.id.toLowerCase();
+    if (!seen.has(key) && !deletedIds.has(key)) {
+      seen.add(key);
+      merged.push(item);
+    }
+  }
+
+  for (const staticItem of INVENTORY_ITEMS) {
+    const key = staticItem.id.toLowerCase();
+    if (!seen.has(key) && !deletedIds.has(key)) {
+      seen.add(key);
+      merged.push({ ...staticItem, source: 'static' });
+    }
+  }
+
+  return merged;
+}
 
 /**
  * Provenance of an inventory lookup result.
@@ -234,16 +371,17 @@ export async function getInventoryById(id: string): Promise<InventoryResult<Inve
     }
   }
 
-  // Static fallback
-  const item = INVENTORY_ITEMS.find((item) => item.id.toLowerCase() === id.trim().toLowerCase());
+  // Merged Firebase + static catalog
+  const allItems = await getMergedFallbackInventory();
+  const item = allItems.find((entry) => entry.id.toLowerCase() === id.trim().toLowerCase());
   const found = item ? { ...item } : null;
 
   return {
     items: found,
-    provenance: found ? 'static_fallback' : 'static_fallback_empty',
-    error: remoteConfigured ? remoteError : 'Remote credentials not configured',
+    provenance: found?.source === 'firebase' ? 'remote_authoritative' : found ? 'static_fallback' : 'static_fallback_empty',
+    error: remoteConfigured ? remoteError : undefined,
     remoteAttempted,
-    remoteSucceeded: false,
+    remoteSucceeded: found?.source === 'firebase',
     itemCount: found ? 1 : 0,
   };
 }
@@ -303,10 +441,11 @@ export async function getInventoryByCategory(categorySlug: string): Promise<Inve
     }
   }
 
-  // Static fallback
+  // Merged Firebase + static catalog
+  const allItems = await getMergedFallbackInventory();
   const fallbackItems = categorySlug === 'used-auto-parts'
-    ? [...INVENTORY_ITEMS]
-    : INVENTORY_ITEMS.filter((item) => item.categorySlug === categorySlug).map((i) => ({ ...i }));
+    ? allItems
+    : allItems.filter((item) => item.categorySlug === categorySlug).map((i) => ({ ...i }));
 
   const provenance = fallbackItems.length > 0
     ? 'static_fallback'
@@ -315,7 +454,7 @@ export async function getInventoryByCategory(categorySlug: string): Promise<Inve
   return {
     items: fallbackItems,
     provenance,
-    error: remoteConfigured ? remoteError : 'Remote credentials not configured',
+    error: remoteConfigured ? remoteError : undefined,
     remoteAttempted,
     remoteSucceeded: false,
     itemCount: fallbackItems.length,
@@ -397,8 +536,9 @@ export async function getInventoryByVehicle(
     }
   }
 
-  // Static fallback
-  const fallbackItems = INVENTORY_ITEMS.filter((item) => {
+  // Merged Firebase + static catalog
+  const allItems = await getMergedFallbackInventory();
+  const fallbackItems = allItems.filter((item) => {
     const categoryMatches = targetCategory === 'used-auto-parts' || item.categorySlug === targetCategory;
     const makeMatches = item.makeSlug.toLowerCase() === targetMake;
     const modelMatches = !targetModel || item.modelSlug.toLowerCase() === targetModel;
@@ -413,7 +553,7 @@ export async function getInventoryByVehicle(
   return {
     items: fallbackItems,
     provenance,
-    error: remoteConfigured ? remoteError : 'Remote credentials not configured',
+    error: remoteConfigured ? remoteError : undefined,
     remoteAttempted,
     remoteSucceeded: false,
     itemCount: fallbackItems.length,
@@ -625,7 +765,7 @@ export async function getAllActiveInventory(): Promise<InventoryItem[]> {
     }
   }
 
-  return [...INVENTORY_ITEMS];
+  return getMergedFallbackInventory();
 }
 
 /**

@@ -27,6 +27,10 @@ export interface InventoryItem {
   shipping: string;
   fitmentNotes: string;
   updatedAt?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoKeywords?: string[];
+  source?: 'firebase' | 'static';
 }
 
 export interface CategoryMeta {
