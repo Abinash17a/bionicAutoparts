@@ -7,6 +7,7 @@ import {
   findCountryByDialDigits,
   formatContactMessage,
   getCountry,
+  normalizeEmail,
   normalizePhone,
   normalizePostal,
 } from "@/lib/tony_beta3/contact_rules";
@@ -15,6 +16,7 @@ interface ContactFormWidgetProps {
   onSubmit: (formattedMessage: string) => void;
   disabled?: boolean;
   initialName?: string | null;
+  initialEmail?: string | null;
   requireName?: boolean;
 }
 
@@ -22,10 +24,12 @@ export const ContactFormWidget: React.FC<ContactFormWidgetProps> = ({
   onSubmit,
   disabled = false,
   initialName = "",
+  initialEmail = "",
   requireName = false,
 }) => {
   const [iso, setIso] = useState("US");
   const [name, setName] = useState(initialName || "");
+  const [email, setEmail] = useState(initialEmail || "");
   const [phone, setPhone] = useState("");
   const [zip, setZip] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -47,13 +51,25 @@ export const ContactFormWidget: React.FC<ContactFormWidgetProps> = ({
       return setError("Please enter your name.");
     }
 
+    const em = normalizeEmail(email);
+    if (!em.ok) return setError(em.error);
+
     const p = normalizePhone(iso, phone);
     if (!p.ok) return setError(p.error);
+
     const z = normalizePostal(iso, zip);
     if (!z.ok) return setError(z.error);
 
     setError(null);
-    onSubmit(formatContactMessage(iso, p.value, z.value, trimmedName || undefined));
+    onSubmit(
+      formatContactMessage(
+        iso,
+        p.value,
+        z.value,
+        trimmedName || undefined,
+        em.value || undefined
+      )
+    );
   };
 
   return (
@@ -86,6 +102,24 @@ export const ContactFormWidget: React.FC<ContactFormWidgetProps> = ({
             />
           </div>
         )}
+
+        {/* Email Section */}
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+            Email Address <span className="text-slate-400 font-normal">(optional)</span>
+          </label>
+          <input
+            type="email"
+            placeholder="e.g. john@example.com"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setError(null);
+            }}
+            disabled={disabled}
+            className="w-full text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-900 dark:text-slate-100 rounded-lg px-2.5 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none placeholder:text-slate-400"
+          />
+        </div>
 
         {/* Phone Number Section */}
         <div>

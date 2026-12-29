@@ -5,6 +5,7 @@
  */
 
 import { ConversationContext } from "./types";
+import { parseContactMessage } from "./contact_rules";
 
 export interface FaqMatch {
   category: string;
@@ -39,8 +40,11 @@ export function matchFaqIntent(
   const msg = (rawMessage || "").trim().toLowerCase();
   if (!msg) return null;
 
-  // Don't hijack messages that look like a 17-char VIN
+  // Don't hijack contact form submissions, emails, phone numbers, or 17-char VINs
+  if (parseContactMessage(rawMessage)) return null;
   if (/\b[a-hj-npr-z0-9]{17}\b/i.test(rawMessage)) return null;
+  if (/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(rawMessage)) return null;
+  if (/\d{10,}/.test(rawMessage.replace(/[\s().-]/g, ""))) return null;
 
   const nudge = buildContinuePrompt(context);
 

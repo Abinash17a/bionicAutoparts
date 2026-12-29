@@ -17,6 +17,7 @@ export interface PendingConfirmation {
 export interface CustomerContext {
   name: string | null;
   phone: string | null;
+  email?: string | null;
   zip: string | null;
 }
 

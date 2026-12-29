@@ -15,6 +15,7 @@ const PHONE_STRICT_RE = /(?<!\d)(?:\+\d{1,3}[\s.-]*)?(?:\(\d{3}\)[\s.-]*\d{3}[\s
 // Broader fallback candidate regex for international/spaced formats
 const PHONE_CANDIDATE_RE = /(?<!\w|\+)(?:\+\d{1,3}[\s.-]*)?(?:\(?\d{1,5}\)?[\s.-]*)?\d{2,5}[\s.-]*\d{3,5}[\s.-]*\d{3,5}(?:[\s.-]*\d{1,5})?(?!\w|\d)/g;
 const ZIP_RE = /(?<!\d)(\d{5}(?:-\d{4})?|\d{6})(?!\d)/;
+const FREE_TEXT_EMAIL_RE = /\b([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,})\b/i;
 const EXPLICIT_NAME_RE = /\b(?:my name is|my name's|name is|i am|i'm|im|this is|call me)\s+([a-z][a-z' -]*)/i;
 
 // Words that can never be (part of) a customer name.
@@ -146,11 +147,18 @@ export function detectCustomer(
   askingForName = false
 ): CustomerDetection {
   let remaining = message;
-  const customer: CustomerContext = { name: null, phone: null, zip: null };
+  const customer: CustomerContext = { name: null, phone: null, email: null, zip: null };
 
   // Contact-form submission: already country-validated, carries nothing else.
   const form = parseContactMessage(message);
   if (form) return { customer: { ...customer, ...form }, remaining: "" };
+
+  // Extract email address if present anywhere in the message
+  const emailMatch = remaining.match(FREE_TEXT_EMAIL_RE);
+  if (emailMatch) {
+    customer.email = emailMatch[1].trim().toLowerCase();
+    remaining = remaining.replace(emailMatch[0], " ");
+  }
 
   // Only extract phone and ZIP during explicit contact collection stage
   const isContactStage = conversationStage === "contact";
@@ -205,7 +213,7 @@ export function detectCustomer(
   }
 
   // Contact keywords would otherwise surface as unrecognized tokens and clear make/model in Stage 2.
-  remaining = remaining.replace(/\bzip\s*code\b|\b(?:phone|number|zip|zipcode|postal|cell|mobile|name)\b/gi, " ");
+  remaining = remaining.replace(/\bzip\s*code\b|\b(?:phone|number|zip|zipcode|postal|cell|mobile|name|email|mail)\b/gi, " ");
 
   return { customer, remaining };
 }
