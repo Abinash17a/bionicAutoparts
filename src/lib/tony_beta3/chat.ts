@@ -121,7 +121,7 @@ export async function chat(
   };
 
   // 3. Detect once and reuse the result for confirmation and slot validation.
-  const detection = detectEntities(vehicleMsg, repo);
+  const detection = detectEntities(vehicleMsg, repo, currentCtx.vehicle.manufacturer);
 
   const internalState = {
     confirmed_entities: {

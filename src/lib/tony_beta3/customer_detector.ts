@@ -8,10 +8,11 @@ import { detectEntities, STOP_WORDS } from "./detector";
 import { isAnyValidPostal, isE164, parseContactMessage } from "./contact_rules";
 import { CustomerContext, ConversationStage } from "./types";
 
-// Phone format candidate regex:
-// Optional leading '+' and country code (1-3 digits), optional area code, and main number segments.
-// Also matches bare US numbers with leading '1' (e.g., "1-617-555-1234" -> "16175551234")
-// Uses two alternatives: with + prefix OR with leading 1 (US) without +
+// Strict standalone phone patterns (checked FIRST so adjacent ZIP codes like
+// "6656566589 19602" aren't greedily merged into a single 15-digit candidate).
+const PHONE_STRICT_RE = /(?<!\d)(?:\+\d{1,3}[\s.-]*)?(?:\(\d{3}\)[\s.-]*\d{3}[\s.-]*\d{4}|\d{3}[\s.-]\d{3}[\s.-]\d{4}|\d{10,11})(?!\d)/g;
+
+// Broader fallback candidate regex for international/spaced formats
 const PHONE_CANDIDATE_RE = /(?<!\w|\+)(?:\+\d{1,3}[\s.-]*)?(?:\(?\d{1,5}\)?[\s.-]*)?\d{2,5}[\s.-]*\d{3,5}[\s.-]*\d{3,5}(?:[\s.-]*\d{1,5})?(?!\w|\d)/g;
 const ZIP_RE = /(?<!\d)(\d{5}(?:-\d{4})?|\d{6})(?!\d)/;
 const EXPLICIT_NAME_RE = /\b(?:my name is|my name's|name is|i am|i'm|im|this is|call me)\s+([a-z][a-z' -]*)/i;
@@ -71,7 +72,10 @@ function cleanName(candidate: string): string | null {
  */
 export function extractAndNormalizePhone(text: string): { raw: string; normalized: string } | null {
   if (!text) return null;
-  const matches = [...text.matchAll(PHONE_CANDIDATE_RE)];
+  // Combine strict matches first so "6656566589 19602" isolates the 10-digit phone cleanly
+  const strictMatches = [...text.matchAll(PHONE_STRICT_RE)];
+  const looseMatches = [...text.matchAll(PHONE_CANDIDATE_RE)];
+  const matches = [...strictMatches, ...looseMatches];
   let bestMatch: { raw: string; normalized: string } | null = null;
 
   for (const m of matches) {
