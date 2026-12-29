@@ -1058,7 +1058,11 @@ export default function InventoryPortalClient() {
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                     <span>
-                      <strong>Structured Data:</strong> Auto `Product`, `OfferShippingDetails`, `MerchantReturnPolicy`, &amp; `BreadcrumbList` JSON-LD
+                      <strong>Structured Data:</strong> Auto{' '}
+                      <code className="text-[11px] bg-slate-100 px-1 rounded">Product</code>,{' '}
+                      <code className="text-[11px] bg-slate-100 px-1 rounded">OfferShippingDetails</code>,{' '}
+                      <code className="text-[11px] bg-slate-100 px-1 rounded">MerchantReturnPolicy</code>, &amp;{' '}
+                      <code className="text-[11px] bg-slate-100 px-1 rounded">BreadcrumbList</code> JSON-LD
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
