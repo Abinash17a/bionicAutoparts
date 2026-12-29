@@ -40,6 +40,9 @@ export const NON_PART_VEHICLE_WORDS: Set<string> = new Set([
 
 export function canonicalizeVehicleAliases(text: string): string {
   return text
+    .replace(/\b(1500|2500|3500)\s+silverado\b/g, "silverado $1")
+    .replace(/\b(1500|2500|3500)\s+sierra\b/g, "sierra $1")
+    .replace(/\b(1500|2500|3500)\s+ram\b/g, "ram $1")
     .replace(/\bf(?:\s|-)?150\b/g, "f-150")
     .replace(/\bf(?:\s|-)?250\b/g, "f-250")
     .replace(/\bf(?:\s|-)?350\b/g, "f-350")
@@ -61,7 +64,8 @@ export function isValidVin(vin: string | null | undefined): boolean {
 
 export function detectEntities(
   message: string | null | undefined,
-  repository?: CatalogRepository | null
+  repository?: CatalogRepository | null,
+  knownManufacturer?: string | null
 ): DetectionResult {
   const rawMessage = message == null ? "" : String(message);
   const normalized = normalizeText(rawMessage);
@@ -157,8 +161,15 @@ export function detectEntities(
       return tok;
     });
 
-    if (detectedMfgId && repo.indexed_models_by_mfg_id[detectedMfgId]) {
-      const mfgModelsIndexed = repo.indexed_models_by_mfg_id[detectedMfgId];
+    // Prefer detected manufacturer in current message; otherwise scope model search
+    // to the already-confirmed manufacturer from conversation context first so e.g.
+    // "1500" under Chevrolet never overwrites make to Ram.
+    const effectiveMfgId =
+      detectedMfgId ||
+      (knownManufacturer ? repo.findManufacturerByName(knownManufacturer)?.id || null : null);
+
+    if (effectiveMfgId && repo.indexed_models_by_mfg_id[effectiveMfgId]) {
+      const mfgModelsIndexed = repo.indexed_models_by_mfg_id[effectiveMfgId];
       modelCandidate = findBestCandidateInIndex(
         tokensForModel,
         mfgModelsIndexed,
@@ -186,7 +197,9 @@ export function detectEntities(
     }
   }
 
-  if (!mfgVal && modelVal) {
+  // Only infer manufacturer from model when no manufacturer was already known
+  // and the model isn't a bare numeric trim/series like "1500" or "2500".
+  if (!mfgVal && !knownManufacturer && modelVal && !/^\d{3,4}$/.test(modelVal.trim())) {
     const inferredManufacturer = repo.findUniqueManufacturerForModel(modelVal);
     if (inferredManufacturer) {
       mfgVal = inferredManufacturer;
