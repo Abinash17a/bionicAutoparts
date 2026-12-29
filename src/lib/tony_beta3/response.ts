@@ -94,6 +94,8 @@ export function extractContextVariables(context: ConversationContext): Record<st
 
   const vehicleStr = buildVehicleString(mfg, model, year);
   const detailedPart = buildDetailedPartString(part, details);
+  const yearMake = [year != null ? String(year) : "", mfg || ""].filter(Boolean).join(" ").trim() || "vehicle";
+  const partPhrase = detailedPart ? `the ${detailedPart}` : "parts";
 
   return {
     candidate: pending.candidate || "",
@@ -101,8 +103,10 @@ export function extractContextVariables(context: ConversationContext): Record<st
     manufacturer: mfg || "",
     model: model || "",
     year: year != null ? String(year) : "",
+    year_make: yearMake,
     part: part || "",
     detailed_part: detailedPart || part || "",
+    part_phrase: partPhrase,
     side: details.side || "",
     position: details.position || "",
     color: details.color || "",
@@ -149,7 +153,7 @@ export function determineResponseCategory(
 
   switch (context.pending_field) {
     case "manufacturer":
-      return "ASK_MAKE";
+      return model ? "ASK_MAKE" : "ASK_VEHICLE";
     case "model":
       return "ASK_MODEL";
     case "year":
@@ -256,9 +260,11 @@ export function fillVariables(templateText: string, variables: Record<string, an
     rendered = rendered.split(placeholder).join(String(val));
   }
 
-  // Clean up grammar artifacts
+  // Clean up grammar artifacts and strip any accidental unreplaced {placeholders}
+  rendered = rendered.replace(/\{[a-z0-9_]+\}/gi, "");
   rendered = rendered.replace(/\b(a|an)\s+for\b/gi, "parts for");
   rendered = rendered.replace(/\b(a|an)\s+\./gi, ".");
+  rendered = rendered.replace(/\s+([?.!,])/g, "$1");
   rendered = rendered.replace(/\s+/g, " ");
   return rendered.trim();
 }

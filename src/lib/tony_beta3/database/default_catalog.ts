@@ -266,84 +266,57 @@ export const DEFAULT_PART_SYNONYMS: PartSynonymRecord[] = [
 
 export const DEFAULT_RESPONSE_TEMPLATES: ResponseTemplateRecord[] = [
   // GREETING
-  { id: "tpl_greet_1", category: "GREETING", template_text: "Hello! How can I help you with your auto parts request today?" },
-  { id: "tpl_greet_2", category: "GREETING", template_text: "Hi there! What vehicle parts are you looking for?" },
-  { id: "tpl_greet_3", category: "GREETING", template_text: "Hey! Tell me the year, make, model, and part you need." },
+  { id: "tpl_greet_1", category: "GREETING", template_text: "Hi! I'm Tony. Tell me your vehicle's year, make, model, and the part you need — or paste your 17-character VIN to decode it automatically." },
 
   // CONFIRM
-  { id: "tpl_conf_1", category: "CONFIRM", template_text: "Did you mean {candidate}?" },
-  { id: "tpl_conf_2", category: "CONFIRM", template_text: "Just to confirm, are you looking for {candidate}?" },
-  { id: "tpl_conf_3", category: "CONFIRM", template_text: "To make sure I have that right, did you mean {candidate}?" },
+  { id: "tpl_conf_1", category: "CONFIRM", template_text: "Just to confirm, did you mean {candidate}?" },
 
   // ASK_VEHICLE
-  { id: "tpl_ask_veh_1", category: "ASK_VEHICLE", template_text: "What is the make and model of your vehicle?" },
-  { id: "tpl_ask_veh_2", category: "ASK_VEHICLE", template_text: "Which vehicle (year, make, and model) do you need parts for?" },
-  { id: "tpl_ask_veh_3", category: "ASK_VEHICLE", template_text: "Please provide the make and model for your vehicle." },
+  { id: "tpl_ask_veh_1", category: "ASK_VEHICLE", template_text: "Sure! What year, make, and model do you need {part_phrase} for? (Or paste your 17-character VIN)" },
 
   // ASK_MAKE
-  { id: "tpl_ask_make_1", category: "ASK_MAKE", template_text: "What make is your {model}?" },
-  { id: "tpl_ask_make_2", category: "ASK_MAKE", template_text: "Which make is your {model}?" },
-  { id: "tpl_ask_make_3", category: "ASK_MAKE", template_text: "What is the make of your {model}?" },
+  { id: "tpl_ask_make_1", category: "ASK_MAKE", template_text: "Got it — what make is your {model}? (You can also share the year or paste your VIN.)" },
 
   // ASK_MODEL
-  { id: "tpl_ask_mod_1", category: "ASK_MODEL", template_text: "Which {manufacturer} model do you have?" },
-  { id: "tpl_ask_mod_2", category: "ASK_MODEL", template_text: "What model is your {manufacturer}?" },
-  { id: "tpl_ask_mod_3", category: "ASK_MODEL", template_text: "What specific model of {manufacturer} are you searching for?" },
+  { id: "tpl_ask_mod_1", category: "ASK_MODEL", template_text: "Got your {year_make}! Which model is it?" },
 
   // ASK_YEAR
-  { id: "tpl_ask_yr_1", category: "ASK_YEAR", template_text: "What year is your {manufacturer} {model}?" },
-  { id: "tpl_ask_yr_2", category: "ASK_YEAR", template_text: "Could you please specify the year of your {manufacturer} {model}?" },
-  { id: "tpl_ask_yr_3", category: "ASK_YEAR", template_text: "What is the model year of your {vehicle}?" },
+  { id: "tpl_ask_yr_1", category: "ASK_YEAR", template_text: "Got your {manufacturer} {model}! What model year is it? (Or paste your VIN)" },
 
   // ASK_PART
-  { id: "tpl_ask_part_1", category: "ASK_PART", template_text: "What part do you need for your {vehicle}?" },
-  { id: "tpl_ask_part_2", category: "ASK_PART", template_text: "Which specific part are you looking for on your {vehicle}?" },
-  { id: "tpl_ask_part_3", category: "ASK_PART", template_text: "Got the vehicle: {vehicle}. What part do you need?" },
+  { id: "tpl_ask_part_1", category: "ASK_PART", template_text: "Got your {vehicle}! Which part do you need?" },
 
   // FOUND
-  { id: "tpl_found_1", category: "FOUND", template_text: "Got it. You're looking for a {part} for your {vehicle}." },
-  { id: "tpl_found_2", category: "FOUND", template_text: "Great, I have your request for a {vehicle} {part}." },
-  { id: "tpl_found_3", category: "FOUND", template_text: "Searching our inventory for a {vehicle} {part}." },
+  { id: "tpl_found_1", category: "FOUND", template_text: "Got it — you're looking for a {part} for your {vehicle}." },
 
   // REQUEST_COMPLETE
-  { id: "tpl_req_complete_1", category: "REQUEST_COMPLETE", template_text: "Thanks! We have all the details we need. Our team will get in touch with you shortly." },
-  { id: "tpl_req_complete_2", category: "REQUEST_COMPLETE", template_text: "Perfect, I have everything I need. We will reach out to you shortly regarding your request." },
-  { id: "tpl_req_complete_3", category: "REQUEST_COMPLETE", template_text: "Great, your request is all set. Our team will contact you soon." },
+  { id: "tpl_req_complete_1", category: "REQUEST_COMPLETE", template_text: "Thanks, {name}! Your quote request for a {vehicle} {part} is in. One of our parts specialists will reach out to you shortly with availability and pricing." },
 
-  // ASK_NAME / ASK_PHONE / ASK_ZIP (customer contact info after inventory search)
-  { id: "tpl_ask_name_1", category: "ASK_NAME", template_text: "I found {inventory_count} matching inventory result(s) for your {vehicle} {part}. What's your name?" },
-  { id: "tpl_ask_phone_1", category: "ASK_PHONE", template_text: "Thanks, {name}. Please enter your phone number and 6-digit ZIP code below so we can contact you." },
-  { id: "tpl_ask_zip_1", category: "ASK_ZIP", template_text: "Thanks, {name}. Please enter your phone number and 6-digit ZIP code below so we can contact you." },
+  // ASK_NAME / ASK_PHONE / ASK_ZIP (clean 1-step quote form prompts)
+  { id: "tpl_ask_name_1", category: "ASK_NAME", template_text: "Great — I can get you a fast quote for a {vehicle} {part}! Enter your name, phone number, and ZIP code below so our team can reach out with pricing and availability." },
+  { id: "tpl_ask_phone_1", category: "ASK_PHONE", template_text: "Thanks, {name}! Enter your phone number and ZIP code below so we can send your {vehicle} {part} quote." },
+  { id: "tpl_ask_zip_1", category: "ASK_ZIP", template_text: "Almost done, {name}! Enter your delivery ZIP code below so we can calculate freight and send your quote." },
 
   // PART_SEARCH
-  { id: "tpl_search_1", category: "PART_SEARCH", template_text: "I found {inventory_count} matching inventory result(s) for your {vehicle} {part}." },
-  { id: "tpl_search_2", category: "PART_SEARCH", template_text: "Inventory has {inventory_count} possible {part} result(s) for your {vehicle}." },
+  { id: "tpl_search_1", category: "PART_SEARCH", template_text: "Checking availability for your {vehicle} {part}." },
 
   // Inventory outcomes
-  { id: "tpl_no_match_1", category: "NO_MATCH", template_text: "I couldn't find an indexed {part} for your {vehicle}. If you have the VIN or engine/drivetrain details, share them and I'll check fitment options." },
-  { id: "tpl_fitment_1", category: "FITMENT_CLARIFICATION", template_text: "I found {inventory_count} possible matches for your {vehicle} {part}. What is the VIN or engine/drivetrain configuration?" },
-  { id: "tpl_inventory_error_1", category: "INVENTORY_ERROR", template_text: "I couldn't check inventory right now. Please try the search again." },
+  { id: "tpl_no_match_1", category: "NO_MATCH", template_text: "Share your 17-character VIN or engine/drivetrain details and our team will check nationwide availability for your {vehicle} {part}." },
+  { id: "tpl_fitment_1", category: "FITMENT_CLARIFICATION", template_text: "To confirm exact fitment for your {vehicle} {part}, what is your 17-character VIN or engine/drivetrain?" },
+  { id: "tpl_inventory_error_1", category: "INVENTORY_ERROR", template_text: "Please try again or call our parts desk at (617) 318-7948 for immediate help." },
 
   // CORRECTION
   { id: "tpl_corr_1", category: "CORRECTION", template_text: "Updated! Now looking for a {part} for your {vehicle}." },
-  { id: "tpl_corr_2", category: "CORRECTION", template_text: "Got it, I've updated the vehicle to {vehicle}." },
 
   // THANKS
-  { id: "tpl_thanks_1", category: "THANKS", template_text: "You're welcome! Let me know if you need any other parts." },
-  { id: "tpl_thanks_2", category: "THANKS", template_text: "Happy to help! Feel free to ask about any additional auto parts." },
-  { id: "tpl_thanks_3", category: "THANKS", template_text: "Anytime! Let me know if you need anything else." },
+  { id: "tpl_thanks_1", category: "THANKS", template_text: "You're welcome! Let me know if you need any other parts or have questions about warranty or shipping." },
 
   // GOODBYE
-  { id: "tpl_bye_1", category: "GOODBYE", template_text: "Goodbye! Have a great day." },
-  { id: "tpl_bye_2", category: "GOODBYE", template_text: "Thanks for visiting! Have a wonderful day." },
-  { id: "tpl_bye_3", category: "GOODBYE", template_text: "Bye! Let us know if you need auto parts in the future." },
+  { id: "tpl_bye_1", category: "GOODBYE", template_text: "Thanks for reaching out! Feel free to message anytime or call (617) 318-7948 if you need help." },
 
   // OUT_OF_SCOPE
-  { id: "tpl_out_of_scope_1", category: "OUT_OF_SCOPE", template_text: "I can only assist with auto parts requests. What vehicle part are you looking for?" },
-  { id: "tpl_out_of_scope_2", category: "OUT_OF_SCOPE", template_text: "I'm an auto parts assistant and can't help with that. What vehicle part do you need?" },
-  { id: "tpl_out_of_scope_3", category: "OUT_OF_SCOPE", template_text: "I specialize in auto parts search. Please tell me your vehicle year, make, model, and the part needed." },
+  { id: "tpl_out_of_scope_1", category: "OUT_OF_SCOPE", template_text: "I specialize in recycled OEM auto parts quotes, VIN decoding, and warranty/shipping help. Tell me your vehicle's year, make, model, and the part you need — or paste your VIN!" },
 
   // NOT_FOUND
-  { id: "tpl_not_found_1", category: "NOT_FOUND", template_text: "I couldn't identify that vehicle or part. Could you please provide the make, model, year, or part name?" },
-  { id: "tpl_not_found_2", category: "NOT_FOUND", template_text: "Sorry, I didn't recognize that request. Please tell me your vehicle year, make, model, and the part needed." },
+  { id: "tpl_not_found_1", category: "NOT_FOUND", template_text: "I can help you get a fast quote on any used OEM auto part! Share your vehicle's year, make, model, and part (for example: \"2019 Ram 1500 engine\"), or paste your 17-character VIN." },
 ];

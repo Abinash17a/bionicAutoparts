@@ -21,11 +21,8 @@ function buildContinuePrompt(context: ConversationContext): string {
   const vehLabel = parts.join(" ").trim();
 
   if (vehLabel && context.part) {
-    if (!context.customer?.name) {
-      return `\n\nWhenever you're ready to get your quote for the ${vehLabel} ${context.part}, what's your name?`;
-    }
-    if (!context.customer?.phone || !context.customer?.zip) {
-      return `\n\nWhenever you're ready, share your phone number and ZIP code so we can send your ${vehLabel} ${context.part} quote.`;
+    if (!context.customer?.name || !context.customer?.phone || !context.customer?.zip) {
+      return `\n\nWhenever you're ready, enter your contact details below so we can send your ${vehLabel} ${context.part} quote!`;
     }
     return "";
   }

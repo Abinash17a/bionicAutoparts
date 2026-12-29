@@ -156,6 +156,20 @@ export async function chat(
     updatedCtx.vehicle.model = fallbackModel;
   }
 
+  // Fallback for exotic/unlisted part names when Tony explicitly asked for the part
+  if (
+    previousPendingField === "part" &&
+    !updatedCtx.part &&
+    updatedCtx.vehicle.manufacturer &&
+    updatedCtx.vehicle.model &&
+    detection.entities.unrecognized_tokens &&
+    detection.entities.unrecognized_tokens.length > 0 &&
+    detection.entities.unrecognized_tokens.length <= 5 &&
+    stage2Result.action !== "out_of_scope"
+  ) {
+    updatedCtx.part = detection.entities.unrecognized_tokens.join(" ");
+  }
+
   // Store fitment data from detection into context details (after merge so the
   // confirmation engine sees the original context, not the fitment fields).
   if (detection.entities.vin) {

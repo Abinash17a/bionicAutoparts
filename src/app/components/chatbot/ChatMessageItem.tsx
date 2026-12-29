@@ -22,8 +22,24 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
     const isUser = message.sender === "user";
 
     const isRequestComplete = message.category === "REQUEST_COMPLETE";
+    const hasVehicleAndPart = Boolean(
+      message.context?.vehicle?.year &&
+        (message.context?.vehicle?.manufacturer || message.context?.vehicle?.make) &&
+        message.context?.vehicle?.model &&
+        message.context?.part
+    );
+    const isCompletedStage = message.context?.conversation_stage === "complete";
     const isAskingContact =
-      message.category === "ASK_PHONE" || message.category === "ASK_ZIP";
+      message.category === "ASK_NAME" ||
+      message.category === "ASK_PHONE" ||
+      message.category === "ASK_ZIP" ||
+      Boolean(
+        message.category?.startsWith("FAQ_") &&
+          hasVehicleAndPart &&
+          !isCompletedStage
+      );
+
+    const needsName = !message.context?.customer?.name;
 
     const showContactWidget =
       !isUser &&
@@ -119,6 +135,8 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = React.memo(
               <ContactFormWidget
                 onSubmit={onSendMessage}
                 disabled={isLoading}
+                initialName={message.context?.customer?.name}
+                requireName={needsName}
               />
             )}
 
