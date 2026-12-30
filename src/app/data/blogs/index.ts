@@ -19,6 +19,7 @@ import { article18_hollanderInterchange } from './article18_hollanderInterchange
 import { article19_partGradingGuide } from './article19_partGradingGuide';
 import { article20_nationwideShipping } from './article20_nationwideShipping';
 import { article21_engineAssemblyGuide } from './article21_engineAssemblyGuide';
+import { highIntentReplacementGuides } from './highIntentReplacementGuides';
 
 export * from './types';
 export {
@@ -41,6 +42,7 @@ export {
   article19_partGradingGuide,
   article20_nationwideShipping,
   article21_engineAssemblyGuide,
+  highIntentReplacementGuides,
 };
 
 export const blogs: BlogArticle[] = [
@@ -63,6 +65,7 @@ export const blogs: BlogArticle[] = [
   article19_partGradingGuide,
   article20_nationwideShipping,
   article21_engineAssemblyGuide,
+  ...highIntentReplacementGuides,
 ];
 
 export default blogs;

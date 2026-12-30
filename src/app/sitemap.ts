@@ -2,6 +2,7 @@ import { MetadataRoute } from 'next';
 import { blogs } from './data/blogsData';
 import { getAllCategories, getAllActiveInventory } from '@/lib/inventory/inventoryRepository';
 import { TOP_US_MAKES } from '@/lib/seo/topMakesData';
+import { TOP_US_MODELS } from '@/lib/seo/topModelsData';
 
 const FALLBACK_LAST_MODIFIED = new Date('2026-12-07T00:00:00.000Z');
 
@@ -112,6 +113,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const path = `/${catSlug}/${topMake.slug}`;
       if (!makeDates.has(path)) {
         makeDates.set(path, latestInventoryDate);
+      }
+    }
+    for (const topModel of TOP_US_MODELS) {
+      const path = `/${catSlug}/${topModel.makeSlug}/${topModel.modelSlug}`;
+      if (!modelMeta.has(path)) {
+        modelMeta.set(path, { date: latestInventoryDate, count: 2 });
       }
     }
   }

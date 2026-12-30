@@ -118,7 +118,8 @@ export default function VehicleQuoteBox({ vehicleDetails, compact = false }: Veh
 
   return (
     <div
-      className={`bg-gradient-to-br from-slate-900 to-blue-950 text-white rounded-2xl shadow-2xl border border-blue-700/70 ${
+      id="quote-form"
+      className={`bg-gradient-to-br from-slate-900 to-blue-950 text-white rounded-2xl shadow-2xl border border-blue-700/70 scroll-mt-24 ${
         compact ? "p-5 md:p-6" : "p-6 md:p-8"
       }`}
     >
