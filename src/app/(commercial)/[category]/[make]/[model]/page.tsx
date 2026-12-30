@@ -74,7 +74,7 @@ export default async function ModelPage({ params }: ModelPageProps) {
   const makeName = items[0].make;
   const modelName = items[0].model;
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.usausedautopart.com';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://usausedautopart.com';
 
   const jsonLd = {
     '@context': 'https://schema.org',

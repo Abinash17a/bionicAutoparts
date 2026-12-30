@@ -18,7 +18,7 @@ import { LoadingProvider } from "./context/LoadingContext";
 import ChatbotRoot from "./components/chatbot/ChatbotRoot";
 import FloatingVinSticker from "./components/FloatingVinSticker";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.usausedautopart.com";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://usausedautopart.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

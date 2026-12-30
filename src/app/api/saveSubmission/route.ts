@@ -209,7 +209,7 @@ export async function POST(req: NextRequest) {
       orderId,
     });
 
-    response.headers.set('Access-Control-Allow-Origin', 'https://www.usausedautopart.com');
+    response.headers.set('Access-Control-Allow-Origin', 'https://usausedautopart.com');
     response.headers.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
     response.headers.set('Access-Control-Allow-Headers', 'Content-Type');
 

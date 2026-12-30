@@ -56,7 +56,7 @@ const CATEGORY_SHORTCUTS = [
 ];
 
 export default async function Home() {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.usausedautopart.com';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://usausedautopart.com';
   const inventoryItems = await getAllActiveInventory();
   const featuredItems = inventoryItems.slice(0, 6);
   const featuredGuides = blogs.slice(0, 6);

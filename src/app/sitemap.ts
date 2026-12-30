@@ -11,7 +11,7 @@ function parseValidDate(dateStr?: string): Date {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.usausedautopart.com';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://usausedautopart.com';
 
   const [categories, inventoryItems] = await Promise.all([
     getAllCategories(),
