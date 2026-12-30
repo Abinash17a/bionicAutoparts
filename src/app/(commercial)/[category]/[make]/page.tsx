@@ -12,8 +12,10 @@ import {
   getTopMakeBySlug,
   MAKE_HUB_ELIGIBLE_CATEGORIES,
 } from '@/lib/seo/topMakesData';
+import { getTopModelsForMake } from '@/lib/seo/topModelsData';
 import InventoryCard from '../../../components/InventoryCard';
 import VehicleQuoteBox from '../../../components/VehicleQuoteBox';
+import HowItWorksTrust from '../../../components/HowItWorksTrust';
 import {
   ShieldCheck,
   Truck,
@@ -116,6 +118,12 @@ export default async function MakePage({ params }: MakePageProps) {
   const siblingCategorySlug = isEngineCategory ? 'used-transmissions' : 'used-engines';
   const siblingCategoryLabel = isEngineCategory ? 'Used Transmissions' : 'Used Engines';
   const otherTopMakes = TOP_US_MAKES.filter((m) => m.slug !== makeSlug).slice(0, 8);
+  const topModelsForMake = MAKE_HUB_ELIGIBLE_CATEGORIES.has(category.slug)
+    ? getTopModelsForMake(makeSlug)
+    : [];
+  const topModelSlugByName = new Map(
+    topModelsForMake.map((m) => [m.modelName.toLowerCase(), m.modelSlug])
+  );
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://usausedautopart.com';
 
@@ -325,14 +333,29 @@ export default async function MakePage({ params }: MakePageProps) {
                 Direct nationwide salvage & dismantling network access for late-model and classic {makeName} vehicles:
               </p>
               <div className="flex flex-wrap gap-2">
-                {topMake.popularModels.map((modelName) => (
-                  <span
-                    key={modelName}
-                    className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-200"
-                  >
-                    {makeName} {modelName}
-                  </span>
-                ))}
+                {topMake.popularModels.map((modelName) => {
+                  const matchedModelSlug = topModelSlugByName.get(modelName.toLowerCase());
+                  if (matchedModelSlug) {
+                    return (
+                      <Link
+                        key={modelName}
+                        href={`/${category.slug}/${makeSlug}/${matchedModelSlug}`}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-900 text-xs font-semibold border border-blue-200 transition-colors"
+                      >
+                        <span>{makeName} {modelName}</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-blue-600" />
+                      </Link>
+                    );
+                  }
+                  return (
+                    <span
+                      key={modelName}
+                      className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold border border-slate-200"
+                    >
+                      {makeName} {modelName}
+                    </span>
+                  );
+                })}
               </div>
             </div>
 
@@ -356,6 +379,9 @@ export default async function MakePage({ params }: MakePageProps) {
             )}
           </div>
         )}
+
+        {/* How It Works & Buyer Proof */}
+        <HowItWorksTrust partLabel={`${makeName} ${category.shortTitle}`} />
 
         {/* Make-Specific VIN Fitment Tip + Inspection Standards */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

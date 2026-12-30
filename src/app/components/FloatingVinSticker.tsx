@@ -7,11 +7,7 @@ export default function FloatingVinSticker() {
   return (
     <div
       aria-label="Vehicle VIN verification quick access"
-      className="fixed z-40 pointer-events-auto select-none"
-      style={{
-        bottom: "max(1.25rem, calc(env(safe-area-inset-bottom, 0px) + 0.75rem))",
-        left: "max(1.25rem, calc(env(safe-area-inset-left, 0px) + 0.75rem))",
-      }}
+      className="fixed z-40 pointer-events-auto select-none bottom-20 md:bottom-5 left-3 sm:left-5"
     >
       <Link
         href="/car-guide"

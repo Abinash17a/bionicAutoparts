@@ -14,6 +14,7 @@ import {
 } from '@/lib/seo/topMakesData';
 import InventoryCard from '../../components/InventoryCard';
 import VehicleQuoteBox from '../../components/VehicleQuoteBox';
+import HowItWorksTrust from '../../components/HowItWorksTrust';
 import { ShieldCheck, Truck, Wrench, CheckCircle2, ChevronRight, Phone } from 'lucide-react';
 
 export const revalidate = 3600;
@@ -293,6 +294,9 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
             </div>
           </div>
         )}
+
+        {/* How It Works & Buyer Proof */}
+        <HowItWorksTrust partLabel={category.shortTitle} />
 
         {/* Inspection & Warranty 2-Column Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
