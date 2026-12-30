@@ -4,7 +4,7 @@
  * AI search engine discovery whenever parts are added/updated in /portal/inventory.
  */
 
-const DEFAULT_INDEXNOW_KEY = 'uap-indexnow-9f4c2a8e7b1d4e6f';
+const DEFAULT_INDEXNOW_KEY = '880e8bd58ecd4245bf011277bcbb848e';
 
 export async function notifyIndexNow(paths: string[]): Promise<boolean> {
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://usausedautopart.com').replace(/\/+$/, '');
