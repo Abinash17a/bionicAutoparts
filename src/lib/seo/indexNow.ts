@@ -7,12 +7,12 @@
 const DEFAULT_INDEXNOW_KEY = 'uap-indexnow-9f4c2a8e7b1d4e6f';
 
 export async function notifyIndexNow(paths: string[]): Promise<boolean> {
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.usausedautopart.com').replace(/\/+$/, '');
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://usausedautopart.com').replace(/\/+$/, '');
   const key = (process.env.INDEXNOW_KEY || DEFAULT_INDEXNOW_KEY).trim();
 
   if (!key || !paths.length) return false;
 
-  let host = 'www.usausedautopart.com';
+  let host = 'usausedautopart.com';
   try {
     host = new URL(siteUrl).host;
   } catch {

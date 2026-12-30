@@ -70,7 +70,7 @@ export default async function MakePage({ params }: MakePageProps) {
   }
   const makeName = items[0].make;
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.usausedautopart.com';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://usausedautopart.com';
 
   const jsonLd = {
     '@context': 'https://schema.org',

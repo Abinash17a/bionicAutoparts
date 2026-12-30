@@ -65,7 +65,7 @@ export default async function PartDetailPage({ params }: PartDetailPageProps) {
     notFound();
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.usausedautopart.com';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://usausedautopart.com';
   const absoluteImageUrl = item.image.startsWith('http') ? item.image : `${siteUrl}${item.image}`;
   const priceValidUntil = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 

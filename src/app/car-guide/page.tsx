@@ -6,7 +6,7 @@ import {
   MAX_SUPPORTED_YEAR,
 } from '@/lib/nhtsa/nhtsaService';
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.usausedautopart.com';
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://usausedautopart.com';
 
 export const metadata: Metadata = {
   title: 'Free US Vehicle Guide & VIN Decoder',

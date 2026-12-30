@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PartsPage() {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.usausedautopart.com';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://usausedautopart.com';
   const [categories, inventory] = await Promise.all([
     getAllCategories(),
     getAllActiveInventory(),

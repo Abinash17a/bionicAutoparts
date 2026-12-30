@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: BlogPageProps): Promise<Metad
     notFound();
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.usausedautopart.com";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://usausedautopart.com";
   const title = blog.seoTitle || blog.title;
   const description =
     blog.metaDescription ||
@@ -104,7 +104,7 @@ export default function BlogPage({ params }: BlogPageProps) {
     notFound();
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.usausedautopart.com";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://usausedautopart.com";
   const blogIndex = blogs.findIndex((b) => b.id === blog.id);
   const prevBlog = blogIndex > 0 ? blogs[blogIndex - 1] : null;
   const nextBlog = blogIndex < blogs.length - 1 ? blogs[blogIndex + 1] : null;

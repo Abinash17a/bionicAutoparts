@@ -1003,7 +1003,7 @@ export default function InventoryPortalClient() {
                 <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
                   <Globe className="w-3.5 h-3.5 text-slate-400" />
                   <span className="truncate">
-                    https://www.usausedautopart.com{autoSeoPreview.urls.product}
+                    https://usausedautopart.com{autoSeoPreview.urls.product}
                   </span>
                 </div>
                 <div className="text-base font-semibold text-[#1a0dab] leading-snug">
