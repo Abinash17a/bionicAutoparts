@@ -7,6 +7,7 @@ import { CarAboutSection } from './components/CarAboutSection';
 import InventoryCard from './components/InventoryCard';
 import { HomeSearchIsland } from './components/HomeSearchIsland';
 import { getAllActiveInventory } from '@/lib/inventory/inventoryRepository';
+import { blogs } from './data/blogsData';
 
 const TestimonialsSection = dynamic(
   () => import('./components/Testimonials').then((mod) => mod.TestimonialsSection),
@@ -58,6 +59,7 @@ export default async function Home() {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.usausedautopart.com';
   const inventoryItems = await getAllActiveInventory();
   const featuredItems = inventoryItems.slice(0, 6);
+  const featuredGuides = blogs.slice(0, 6);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -250,6 +252,58 @@ export default async function Home() {
 
         <CarAboutSection />
         <CarPartsCardsSection />
+
+        {/* Server-Rendered Automotive Buying & Fitment Guides (Strong Internal Linking) */}
+        <section className="bg-white py-14 px-4 sm:px-6 lg:px-8 border-t border-slate-200">
+          <div className="max-w-7xl mx-auto">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
+                  OEM Fitment &amp; Buying Resources
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+                  Latest Used Auto Parts Guides
+                </h2>
+                <p className="text-sm text-slate-600 mt-1">
+                  Expert checklists on compression testing, VIN fitment, Hollander interchange, and nationwide freight.
+                </p>
+              </div>
+              <Link
+                href="/blogs"
+                className="inline-flex items-center self-start sm:self-auto px-4 py-2 rounded-lg bg-slate-900 hover:bg-blue-700 text-white text-xs font-bold transition-colors shrink-0"
+              >
+                View All {blogs.length} Buying Guides &rarr;
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {featuredGuides.map((guide) => (
+                <Link
+                  key={guide.slug}
+                  href={`/blogs/${guide.slug}`}
+                  className="group p-5 rounded-xl bg-slate-50 hover:bg-blue-50/50 border border-slate-200 hover:border-blue-400 transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <span className="inline-block text-[11px] font-bold uppercase tracking-wide text-blue-700 bg-blue-100/80 px-2.5 py-0.5 rounded-full mb-2.5">
+                      {guide.category}
+                    </span>
+                    <h3 className="text-base font-bold text-slate-900 group-hover:text-blue-700 transition-colors leading-snug mb-2">
+                      {guide.title}
+                    </h3>
+                    <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                      {guide.metaDescription || guide.description}
+                    </p>
+                  </div>
+                  <div className="mt-4 pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs font-semibold text-blue-700">
+                    <span>Read Guide &rarr;</span>
+                    <span className="text-slate-400 font-normal">{guide.readTime}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <TestimonialsSection />
       </section>
     </div>

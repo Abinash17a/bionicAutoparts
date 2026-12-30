@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { waitUntil } from '@vercel/functions';
 import { doc, setDoc, deleteDoc, getDoc } from 'firebase/firestore';
 import { db } from '@/app/lib/firebase';
 import { requirePortalAuth } from '@/lib/firebase/adminAuth';
@@ -10,6 +11,7 @@ import {
   InventoryItem,
 } from '@/lib/inventory/inventoryRepository';
 import { generateAutoSeo } from '@/lib/inventory/autoSeo';
+import { notifyIndexNow } from '@/lib/seo/indexNow';
 import { INVENTORY_ITEMS } from '@/app/data/inventoryData';
 
 export const dynamic = 'force-dynamic';
@@ -149,6 +151,16 @@ export async function POST(req: NextRequest) {
 
     invalidateInventoryCache();
     revalidateInventoryPaths(itemRecord);
+
+    // Automatically notify IndexNow (Bing / DuckDuckGo / AI search) in background
+    waitUntil(
+      notifyIndexNow([
+        autoSeo.urls.product,
+        autoSeo.urls.make,
+        autoSeo.urls.category,
+        '/parts',
+      ]).catch((err) => console.warn('[Portal Inventory] IndexNow warning:', err))
+    );
 
     return NextResponse.json({
       success: true,

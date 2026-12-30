@@ -72,40 +72,50 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${baseUrl}/blogs`,
       lastModified: latestBlogDate,
       changeFrequency: 'weekly',
-      priority: 0.7,
+      priority: 0.8,
     },
   ];
 
-  // Track latest updatedAt per path for category/make/model/year hubs
+  // Track latest updatedAt AND item counts per path so we only submit deep
+  // model/year hubs that have 2+ items (prevents thin 1-item duplicate dilution).
   const categoryDates = new Map<string, Date>();
   const makeDates = new Map<string, Date>();
-  const modelDates = new Map<string, Date>();
-  const yearDates = new Map<string, Date>();
+  const modelMeta = new Map<string, { date: Date; count: number }>();
+  const yearMeta = new Map<string, { date: Date; count: number }>();
 
-  const updateLatest = (map: Map<string, Date>, key: string, date: Date) => {
+  const updateDate = (map: Map<string, Date>, key: string, date: Date) => {
     const prev = map.get(key);
-    if (!prev || date > prev) {
-      map.set(key, date);
+    if (!prev || date > prev) map.set(key, date);
+  };
+
+  const updateCounted = (map: Map<string, { date: Date; count: number }>, key: string, date: Date) => {
+    const prev = map.get(key);
+    if (!prev) {
+      map.set(key, { date, count: 1 });
+    } else {
+      map.set(key, { date: date > prev.date ? date : prev.date, count: prev.count + 1 });
     }
   };
 
   inventoryItems.forEach((item) => {
     const d = parseValidDate(item.updatedAt);
-    updateLatest(categoryDates, item.categorySlug, d);
-    updateLatest(makeDates, `/${item.categorySlug}/${item.makeSlug}`, d);
-    updateLatest(modelDates, `/${item.categorySlug}/${item.makeSlug}/${item.modelSlug}`, d);
-    updateLatest(yearDates, `/${item.categorySlug}/${item.makeSlug}/${item.modelSlug}/${item.year}`, d);
+    updateDate(categoryDates, item.categorySlug, d);
+    updateDate(makeDates, `/${item.categorySlug}/${item.makeSlug}`, d);
+    updateCounted(modelMeta, `/${item.categorySlug}/${item.makeSlug}/${item.modelSlug}`, d);
+    updateCounted(yearMeta, `/${item.categorySlug}/${item.makeSlug}/${item.modelSlug}/${item.year}`, d);
   });
 
   // 2. Commercial Category Hubs
-  const categoryRoutes: MetadataRoute.Sitemap = categories.map((cat) => ({
-    url: `${baseUrl}/${cat.slug}`,
-    lastModified: categoryDates.get(cat.slug) || FALLBACK_LAST_MODIFIED,
-    changeFrequency: 'daily',
-    priority: 0.9,
-  }));
+  const categoryRoutes: MetadataRoute.Sitemap = categories
+    .filter((cat) => cat.slug !== 'used-auto-parts')
+    .map((cat) => ({
+      url: `${baseUrl}/${cat.slug}`,
+      lastModified: categoryDates.get(cat.slug) || FALLBACK_LAST_MODIFIED,
+      changeFrequency: 'daily',
+      priority: 0.9,
+    }));
 
-  // 3. Inventory-backed vehicle make routes
+  // 3. Inventory-backed vehicle make hubs
   const makeRoutes: MetadataRoute.Sitemap = Array.from(makeDates.entries()).map(([path, lastModified]) => ({
     url: `${baseUrl}${path}`,
     lastModified,
@@ -113,23 +123,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  // 4. Inventory-backed vehicle model routes
-  const modelRoutes: MetadataRoute.Sitemap = Array.from(modelDates.entries()).map(([path, lastModified]) => ({
-    url: `${baseUrl}${path}`,
-    lastModified,
-    changeFrequency: 'weekly',
-    priority: 0.8,
-  }));
+  // 4. Deep model & year hubs ONLY when backed by 2+ items (avoids 1-item duplicate wrappers)
+  const modelRoutes: MetadataRoute.Sitemap = Array.from(modelMeta.entries())
+    .filter(([, meta]) => meta.count >= 2)
+    .map(([path, meta]) => ({
+      url: `${baseUrl}${path}`,
+      lastModified: meta.date,
+      changeFrequency: 'weekly',
+      priority: 0.75,
+    }));
 
-  // 5. Inventory-backed vehicle year routes
-  const yearRoutes: MetadataRoute.Sitemap = Array.from(yearDates.entries()).map(([path, lastModified]) => ({
-    url: `${baseUrl}${path}`,
-    lastModified,
-    changeFrequency: 'weekly',
-    priority: 0.8,
-  }));
+  const yearRoutes: MetadataRoute.Sitemap = Array.from(yearMeta.entries())
+    .filter(([, meta]) => meta.count >= 2)
+    .map(([path, meta]) => ({
+      url: `${baseUrl}${path}`,
+      lastModified: meta.date,
+      changeFrequency: 'weekly',
+      priority: 0.75,
+    }));
 
-  // 6. Real inventory product pages
+  // 5. All real inventory product pages (high-value Merchant / Product JSON-LD pages)
   const inventoryProductRoutes: MetadataRoute.Sitemap = inventoryItems.map((item) => ({
     url: `${baseUrl}/parts/${item.id}`,
     lastModified: parseValidDate(item.updatedAt),
@@ -137,12 +150,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
-  // 7. Verified Blog Guides
+  // 6. All verified long-form Blog Guides
   const blogRoutes: MetadataRoute.Sitemap = blogs.map((blog) => ({
     url: `${baseUrl}/blogs/${blog.slug}`,
     lastModified: parseValidDate(blog.lastUpdated || blog.date),
     changeFrequency: 'monthly',
-    priority: 0.6,
+    priority: 0.7,
   }));
 
   return [

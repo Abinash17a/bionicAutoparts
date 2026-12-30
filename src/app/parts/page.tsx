@@ -1,7 +1,9 @@
 import React from 'react';
 import { Metadata } from 'next';
+import Link from 'next/link';
 import PartsHubClient from './PartsHubClient';
 import { getAllCategories, getAllActiveInventory } from '@/lib/inventory/inventoryRepository';
+import { blogs } from '../data/blogsData';
 import { ShieldCheck, Truck, Wrench } from 'lucide-react';
 
 export const revalidate = 3600;
@@ -113,8 +115,35 @@ export default async function PartsPage() {
       </section>
 
       {/* Main Interactive Hub */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
         <PartsHubClient initialCategories={categories} initialInventory={inventory} />
+
+        {/* Server-Rendered Buying Guides Cross-Links for Crawl Depth */}
+        <section className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-slate-200">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+            <div>
+              <h2 className="text-xl font-bold text-slate-900">OEM Fitment &amp; Buying Guides</h2>
+              <p className="text-xs text-slate-500">
+                Verify VIN compatibility, part grades, and Hollander interchange numbers before ordering
+              </p>
+            </div>
+            <Link href="/blogs" className="text-xs font-bold text-blue-600 hover:underline">
+              Browse all {blogs.length} guides &rarr;
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {blogs.slice(0, 6).map((b) => (
+              <Link
+                key={b.slug}
+                href={`/blogs/${b.slug}`}
+                className="p-3.5 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/40 transition-all"
+              >
+                <div className="text-sm font-bold text-slate-900 line-clamp-2">{b.title}</div>
+                <div className="text-[11px] text-blue-700 font-semibold mt-1.5">Read guide &rarr;</div>
+              </Link>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );
