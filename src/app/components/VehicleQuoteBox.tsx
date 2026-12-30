@@ -16,11 +16,35 @@ interface VehicleQuoteBoxProps {
   compact?: boolean;
 }
 
+function getPartPlaceholder(category?: string): string {
+  const c = (category || "").toLowerCase();
+  if (c.includes("interior")) return "e.g. Driver Seat, Dashboard, Center Console, Door Panel";
+  if (c.includes("body")) return "e.g. Front Bumper, Left Fender, Hood, Headlight";
+  if (c.includes("electric")) return "e.g. ECU / PCM, Alternator, Wiring Harness, ABS Module";
+  if (c.includes("drivetrain") || c.includes("axle")) return "e.g. Rear Differential, Transfer Case, Driveshaft, Axle";
+  if (c.includes("steering") || c.includes("suspension")) return "e.g. Steering Rack, Strut Assembly, Control Arm, Subframe";
+  if (c.includes("brake") || c.includes("wheel")) return "e.g. ABS Pump, Brake Caliper, Alloy Wheel, Spindle";
+  if (c.includes("engine")) return "e.g. Complete Engine Assembly, Cylinder Head, Turbo";
+  if (c.includes("transmission")) return "e.g. Automatic Transmission, Manual Gearbox, Transfer Case";
+  return "e.g. Engine, Transmission, Driver Seat, Front Bumper";
+}
+
+function getDefaultPartNeeded(category?: string, partName?: string): string {
+  if (partName) return partName;
+  const c = (category || "").toLowerCase();
+  if (c.includes("engine")) return "Complete Engine Assembly";
+  if (c.includes("transmission")) return "Complete Transmission Assembly";
+  return "";
+}
+
 export default function VehicleQuoteBox({ vehicleDetails, compact = false }: VehicleQuoteBoxProps) {
   const router = useRouter();
   const [year, setYear] = useState(vehicleDetails?.year ? String(vehicleDetails.year) : "");
   const [make, setMake] = useState(vehicleDetails?.make || "");
   const [model, setModel] = useState(vehicleDetails?.model || "");
+  const [partNeeded, setPartNeeded] = useState(
+    getDefaultPartNeeded(vehicleDetails?.category, vehicleDetails?.partName)
+  );
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
   const [email, setEmail] = useState("");
@@ -30,23 +54,40 @@ export default function VehicleQuoteBox({ vehicleDetails, compact = false }: Veh
   const [submitting, setSubmitting] = useState(false);
 
   const needsVehicleInputs = !vehicleDetails?.year || !vehicleDetails?.make || !vehicleDetails?.model;
+  const needsPartInput = !vehicleDetails?.partName;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
 
-    const formattedVehicle = [
-      year || vehicleDetails?.year,
-      make || vehicleDetails?.make,
-      model || vehicleDetails?.model,
-      vehicleDetails?.partName || vehicleDetails?.category,
+    const vehicleStr = [
+      year.trim() || vehicleDetails?.year,
+      make.trim() || vehicleDetails?.make,
+      model.trim() || vehicleDetails?.model,
     ]
       .filter(Boolean)
-      .join(" ");
+      .join(" ")
+      .replace(/\s+/g, " ");
 
-    const searchedPartFormatted = `${formattedVehicle} ${vin ? `| VIN: ${vin}` : ""} ${
-      notes ? `| Notes: ${notes}` : ""
-    }`.trim();
+    const cleanPart = (partNeeded.trim() || vehicleDetails?.partName || vehicleDetails?.category || "").replace(
+      /\s+/g,
+      " "
+    );
+    const categoryLabel =
+      vehicleDetails?.category &&
+      !cleanPart.toLowerCase().includes(vehicleDetails.category.toLowerCase())
+        ? ` (${vehicleDetails.category})`
+        : "";
+
+    const formattedVehicle = `${vehicleStr} — Part: ${cleanPart}${categoryLabel}`.trim();
+
+    const searchedPartFormatted = [
+      formattedVehicle,
+      vin.trim() ? `VIN: ${vin.trim()}` : "",
+      notes.trim() ? `Notes: ${notes.trim()}` : "",
+    ]
+      .filter(Boolean)
+      .join(" | ");
 
     try {
       const response = await fetch("/api/saveSubmission", {
@@ -139,6 +180,22 @@ export default function VehicleQuoteBox({ vehicleDetails, compact = false }: Veh
                 className="w-full px-3 py-2 rounded-lg bg-slate-800/90 border border-slate-700 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
               />
             </div>
+          </div>
+        )}
+
+        {needsPartInput && (
+          <div>
+            <label className="block text-xs font-medium text-blue-200 mb-1">
+              Specific Part Needed *
+            </label>
+            <input
+              type="text"
+              required
+              value={partNeeded}
+              onChange={(e) => setPartNeeded(e.target.value)}
+              placeholder={getPartPlaceholder(vehicleDetails?.category)}
+              className="w-full px-3.5 py-2.5 rounded-lg bg-slate-800/90 border border-blue-500/50 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+            />
           </div>
         )}
 
