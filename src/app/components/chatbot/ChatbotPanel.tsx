@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { ChatHeader } from "./ChatHeader";
 import { ChatMessages } from "./ChatMessages";
 import { ChatInput } from "./ChatInput";
@@ -28,6 +28,60 @@ export const ChatbotPanel: React.FC<ChatbotPanelProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isResetting, setIsResetting] = useState<boolean>(false);
   const [sessionId, setSessionId] = useState<string>("");
+  const trackedConversionsRef = useRef<Set<string>>(new Set());
+
+  const trackChatbotLeadConversion = useCallback(
+    (orderId: string | undefined, context: SessionState | undefined) => {
+      if (typeof window === "undefined") return;
+      const dedupeKey = orderId || `${sessionId || "chat"}-${Date.now()}`;
+      if (trackedConversionsRef.current.has(dedupeKey)) return;
+      trackedConversionsRef.current.add(dedupeKey);
+
+      const sendTo =
+        process.env.NEXT_PUBLIC_GOOGLE_ADS_CHATBOT_SEND_TO || "AW-16746690398";
+
+      const rawPhone = context?.customer?.phone
+        ? String(context.customer.phone).replace(/\D/g, "")
+        : "";
+      const e164Phone =
+        rawPhone.length === 10
+          ? `+1${rawPhone}`
+          : rawPhone.length === 11 && rawPhone.startsWith("1")
+          ? `+${rawPhone}`
+          : undefined;
+      const email = context?.customer?.email
+        ? String(context.customer.email).trim().toLowerCase()
+        : undefined;
+
+      const win = window as unknown as {
+        gtag?: (...args: unknown[]) => void;
+        dataLayer?: Record<string, unknown>[];
+      };
+
+      if (typeof win.gtag === "function") {
+        // Provide Enhanced Conversions user_data if customer shared email/phone
+        if (email || e164Phone) {
+          const userData: Record<string, string> = {};
+          if (email) userData.email = email;
+          if (e164Phone) userData.phone_number = e164Phone;
+          win.gtag("set", "user_data", userData);
+        }
+
+        win.gtag("event", "conversion", {
+          send_to: sendTo,
+          ...(orderId ? { transaction_id: orderId } : {}),
+        });
+      }
+
+      if (Array.isArray(win.dataLayer)) {
+        win.dataLayer.push({
+          event: "tony_chatbot_lead",
+          order_id: orderId || null,
+        });
+      }
+    },
+    [sessionId]
+  );
 
   // Initialize session and messages on mount
   useEffect(() => {
@@ -110,8 +164,12 @@ export const ChatbotPanel: React.FC<ChatbotPanelProps> = ({
 
       setMessages((prev) => [...prev, botMessage]);
       setIsLoading(false);
+
+      if (result.category === "REQUEST_COMPLETE") {
+        trackChatbotLeadConversion(result.orderId, result.context);
+      }
     },
-    [isLoading, sessionId]
+    [isLoading, sessionId, trackChatbotLeadConversion]
   );
 
   const handleReset = useCallback(async () => {
