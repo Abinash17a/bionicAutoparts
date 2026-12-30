@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import { blogs } from './data/blogsData';
 import { getAllCategories, getAllActiveInventory } from '@/lib/inventory/inventoryRepository';
+import { TOP_US_MAKES } from '@/lib/seo/topMakesData';
 
 const FALLBACK_LAST_MODIFIED = new Date('2026-12-07T00:00:00.000Z');
 
@@ -104,6 +105,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     updateCounted(modelMeta, `/${item.categorySlug}/${item.makeSlug}/${item.modelSlug}`, d);
     updateCounted(yearMeta, `/${item.categorySlug}/${item.makeSlug}/${item.modelSlug}/${item.year}`, d);
   });
+
+  // Ensure all Top 20 US Make hubs for engines & transmissions are indexed
+  for (const catSlug of ['used-engines', 'used-transmissions']) {
+    for (const topMake of TOP_US_MAKES) {
+      const path = `/${catSlug}/${topMake.slug}`;
+      if (!makeDates.has(path)) {
+        makeDates.set(path, latestInventoryDate);
+      }
+    }
+  }
 
   // 2. Commercial Category Hubs
   const categoryRoutes: MetadataRoute.Sitemap = categories
