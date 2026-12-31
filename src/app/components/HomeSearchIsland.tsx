@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { ToastContainer, toast } from 'react-toastify';
 import { getStoredAttribution } from '@/lib/attribution/clientAttribution';
+import { setGoogleAdsEnhancedUserData } from '@/lib/attribution/googleAdsConversion';
 import 'react-toastify/dist/ReactToastify.css';
 import { useRouter } from 'next/navigation';
 import initialData from '../data/initialData';
@@ -154,6 +155,7 @@ export function HomeSearchIsland() {
       });
 
       if (response.ok) {
+        setGoogleAdsEnhancedUserData({ email, phone: contact, name, zipCode });
         toast.success('Form submitted successfully!');
         setName('');
         setContact('');

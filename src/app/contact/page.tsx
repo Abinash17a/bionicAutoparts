@@ -17,6 +17,7 @@ import {
 import { ClickToRevealEmail } from "../components/ProtectedEmail";
 import { contactMethods, locations, features } from "../data/contactData";
 import { getStoredAttribution } from "@/lib/attribution/clientAttribution";
+import { setGoogleAdsEnhancedUserData } from "@/lib/attribution/googleAdsConversion";
 
 export default function Contact() {
   const router = useRouter();
@@ -59,6 +60,12 @@ export default function Contact() {
       });
 
       if (response.ok) {
+        setGoogleAdsEnhancedUserData({
+          email: formData.email,
+          phone: formData.phone,
+          name: formData.name,
+          zipCode: formData.zipCode,
+        });
         setIsSuccess(true);
         // Successful submission redirect without leaking customer parameters into URL
         router.push("/confirmation");

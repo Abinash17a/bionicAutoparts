@@ -13,6 +13,11 @@ import {
   FileText,
 } from "lucide-react";
 import { DecodedVehicle } from "@/lib/nhtsa/types";
+import { getStoredAttribution } from "@/lib/attribution/clientAttribution";
+import {
+  setGoogleAdsEnhancedUserData,
+  fireGoogleAdsLeadConversion,
+} from "@/lib/attribution/googleAdsConversion";
 
 interface VinInquiryModalProps {
   isOpen: boolean;
@@ -126,6 +131,7 @@ export default function VinInquiryModal({
           vehicleModel: decodedVehicle.model,
           vehicleTrim: decodedVehicle.trim || "",
           vehicleEngine: engineSummary,
+          attribution: getStoredAttribution(),
         }),
       });
 
@@ -134,6 +140,9 @@ export default function VinInquiryModal({
       if (!response.ok) {
         throw new Error(data.error || "Failed to submit inquiry. Please try again.");
       }
+
+      setGoogleAdsEnhancedUserData({ email, phone, name, zipCode });
+      fireGoogleAdsLeadConversion({ orderId: data.orderId });
 
       setSuccessResult({
         orderId: data.orderId || "SUBMITTED",

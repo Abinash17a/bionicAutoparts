@@ -4,6 +4,7 @@ import { collection, addDoc } from 'firebase/firestore';
 import nodemailer from 'nodemailer';
 import { validateVinFormat } from '@/lib/nhtsa/nhtsaService';
 import { waitUntil } from '@vercel/functions';
+import { sanitizeAttributionPayload } from '@/lib/attribution/clientAttribution';
 
 function generateOrderId(length = 6): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
@@ -127,7 +128,9 @@ export async function POST(req: NextRequest) {
       vehicleModel,
       vehicleTrim,
       vehicleEngine,
+      attribution: rawAttribution,
     } = body;
+    const attribution = sanitizeAttributionPayload(rawAttribution);
 
     // Validate required fields
     if (!name || typeof name !== 'string' || name.trim().length < 2) {
@@ -210,6 +213,15 @@ export async function POST(req: NextRequest) {
       status: 'Pending',
       orderId,
       createdAt: new Date(),
+      ...(attribution
+        ? {
+            channel: attribution.channel,
+            ...(attribution.gclid ? { gclid: attribution.gclid } : {}),
+            ...(attribution.utm_campaign ? { utm_campaign: attribution.utm_campaign } : {}),
+            ...(attribution.utm_term ? { utm_term: attribution.utm_term } : {}),
+            attribution,
+          }
+        : {}),
     };
 
     const targetRef = collection(db, 'submissions');
