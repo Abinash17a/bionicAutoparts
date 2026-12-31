@@ -5,10 +5,6 @@ import {
   query,
   where,
   getDocs,
-  doc,
-  getDoc,
-  updateDoc,
-  setDoc,
 } from 'firebase/firestore';
 import nodemailer from 'nodemailer';
 import {
@@ -26,22 +22,8 @@ function generateCustomId(length = 6): string {
 }
 
 async function getNextTargetCollection(): Promise<'submissions' | 'submissionsv2'> {
-  const counterRef = doc(db, 'counters', 'submissionCounter');
-  try {
-    const counterDoc = await getDoc(counterRef);
-    let counter = 0;
-    if (!counterDoc.exists()) {
-      await setDoc(counterRef, { count: 1 });
-      counter = 1;
-    } else {
-      counter = (Number(counterDoc.data().count) || 0) + 1;
-      await updateDoc(counterRef, { count: counter });
-    }
-    return counter % 10 <= 2 ? 'submissionsv2' : 'submissions';
-  } catch (error) {
-    console.error('[LeadSubmission] Counter error, defaulting to submissions:', error);
-    return 'submissions';
-  }
+  // All leads now route exclusively to 'submissions' (/zen)
+  return 'submissions';
 }
 
 let cachedTransporter: nodemailer.Transporter | null = null;

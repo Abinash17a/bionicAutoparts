@@ -274,6 +274,12 @@ export default function AdminSubmissionsDashboard({
                         className="hover:shadow-lg transition-shadow duration-200"
                         partImageUrl={submission.partImageUrl}
                         partImageUrls={submission.partImageUrls}
+                        source={submission.source}
+                        channel={submission.channel || submission.attribution?.channel}
+                        gclid={submission.gclid || submission.attribution?.gclid}
+                        utmCampaign={submission.utm_campaign || submission.attribution?.utm_campaign}
+                        utmTerm={submission.utm_term || submission.attribution?.utm_term}
+                        landingPage={submission.attribution?.landingPage}
                       />
                     </li>
                   ))}
