@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ToastContainer, toast } from 'react-toastify';
+import { getStoredAttribution } from '@/lib/attribution/clientAttribution';
 import 'react-toastify/dist/ReactToastify.css';
 import { useRouter } from 'next/navigation';
 import initialData from '../data/initialData';
@@ -73,6 +74,7 @@ export function HomeSearchIsland() {
           email,
           zipCode,
           searchedPartFormatted,
+          attribution: getStoredAttribution(),
         }),
       });
 

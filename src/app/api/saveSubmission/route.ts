@@ -3,6 +3,11 @@ import { db } from '../../lib/firebase';
 import { collection, addDoc, query, where, getDocs, doc, getDoc, updateDoc, setDoc } from 'firebase/firestore';
 import nodemailer from 'nodemailer';
 import { waitUntil } from '@vercel/functions';
+import {
+  LeadAttribution,
+  formatAttributionSummary,
+  sanitizeAttributionPayload,
+} from '@/lib/attribution/clientAttribution';
 
 function generateCustomId(length = 6) {
   const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -82,7 +87,8 @@ async function sendEmail(
   zipCode: string,
   searchedPartFormatted: string,
   orderId: string,
-  targetCollection: string
+  targetCollection: string,
+  attribution?: LeadAttribution
 ) {
   const transporter = getEmailTransporter();
   if (!transporter) {
@@ -127,6 +133,14 @@ async function sendEmail(
               <td style="font-weight: bold; padding: 8px; border: 1px solid #ddd;">Part:</td>
               <td style="padding: 8px; border: 1px solid #ddd;">${searchedPartFormatted}</td>
             </tr>
+            ${
+              attribution
+                ? `<tr>
+              <td style="font-weight: bold; padding: 8px; border: 1px solid #ddd;">Traffic Source:</td>
+              <td style="padding: 8px; border: 1px solid #ddd;">${formatAttributionSummary(attribution)}</td>
+            </tr>`
+                : ''
+            }
           </table>
           <p style="font-size: 14px; color: #555;">This is an automated notification. If you have any questions, please contact support.</p>
           <footer style="margin-top: 20px; text-align: center; font-size: 14px; color: #888;">
@@ -154,7 +168,8 @@ export async function POST(req: NextRequest) {
   const startTime = Date.now();
 
   try {
-    const { name, contact, email, zipCode, searchedPartFormatted } = await req.json();
+    const { name, contact, email, zipCode, searchedPartFormatted, attribution: rawAttribution } = await req.json();
+    const attribution = sanitizeAttributionPayload(rawAttribution);
 
     // Validate required fields
     if (!name || !contact || !email || !searchedPartFormatted) {
@@ -189,6 +204,15 @@ export async function POST(req: NextRequest) {
       createdAt: new Date(),
       status: 'Pending',
       orderId,
+      ...(attribution
+        ? {
+            channel: attribution.channel,
+            ...(attribution.gclid ? { gclid: attribution.gclid } : {}),
+            ...(attribution.utm_campaign ? { utm_campaign: attribution.utm_campaign } : {}),
+            ...(attribution.utm_term ? { utm_term: attribution.utm_term } : {}),
+            attribution,
+          }
+        : {}),
     });
 
     const dbDuration = Date.now() - startTime;
@@ -197,7 +221,7 @@ export async function POST(req: NextRequest) {
     // Send email notification in background using waitUntil (Vercel-supported)
     // This ensures the email is sent even after the response is returned
     waitUntil(
-      sendEmail(name, contact, email, zipCode, searchedPartFormatted, orderId, targetCollection).catch((e) => console.error('Background email failed:', e))
+      sendEmail(name, contact, email, zipCode, searchedPartFormatted, orderId, targetCollection, attribution).catch((e) => console.error('Background email failed:', e))
     );
 
     const totalDuration = Date.now() - startTime;

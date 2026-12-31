@@ -1,4 +1,5 @@
 import { BOT_CONFIG } from "./config";
+import { getStoredAttribution } from "@/lib/attribution/clientAttribution";
 import {
   ChatRequestBody,
   ChatResponseBody,
@@ -71,10 +72,12 @@ export async function sendChatMessage(
 
   try {
     const cachedState = getSavedSessionState();
-    const payload: ChatRequestBody = {
+    const attribution = getStoredAttribution();
+    const payload = {
       session_id: sessionId,
       message: cleanMessage,
       ...(cachedState ? { session_state: cachedState } : {}),
+      ...(attribution ? { attribution } : {}),
     };
 
     const res = await fetch(endpoint, {
