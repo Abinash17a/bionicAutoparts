@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Shield, Truck, CheckCircle2, Send } from "lucide-react";
 import { toast } from "react-toastify";
+import { getStoredAttribution } from "@/lib/attribution/clientAttribution";
 
 interface VehicleQuoteBoxProps {
   vehicleDetails?: {
@@ -99,6 +100,7 @@ export default function VehicleQuoteBox({ vehicleDetails, compact = false }: Veh
           email,
           zipCode,
           searchedPartFormatted,
+          attribution: getStoredAttribution(),
         }),
       });
 

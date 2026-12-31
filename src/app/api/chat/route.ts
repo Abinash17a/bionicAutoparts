@@ -15,6 +15,7 @@ import {
   saveChatbotLeadToSubmissions,
   sendChatbotLeadEmail,
 } from "@/lib/submissions/saveLeadSubmission";
+import { sanitizeAttributionPayload } from "@/lib/attribution/clientAttribution";
 
 const VIN_REGEX = /\b([A-HJ-NPR-Z0-9]{17})\b/i;
 
@@ -58,6 +59,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const rawMessage = typeof body.message === "string" ? body.message.trim() : "";
     const sessionId = (body.session_id || body.sessionId || "").trim();
+    const attribution = sanitizeAttributionPayload(body.attribution);
     const isTestMode = process.env.USA_AUTOPARTSBOT_TEST_MODE === "true";
     const hasSupabase = Boolean(getSupabaseClient());
 
@@ -258,6 +260,7 @@ export async function POST(req: Request) {
         searchedPartFormatted: partSummary,
         sessionId: sessionId || null,
         vin: ctx.details?.vin || null,
+        ...(attribution ? { attribution } : {}),
       };
 
       try {

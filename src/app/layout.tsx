@@ -18,6 +18,7 @@ import { LoadingProvider } from "./context/LoadingContext";
 import ChatbotRoot from "./components/chatbot/ChatbotRoot";
 import FloatingVinSticker from "./components/FloatingVinSticker";
 import MobileStickyLeadBar from "./components/MobileStickyLeadBar";
+import AttributionTracker from "./components/AttributionTracker";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://usausedautopart.com";
 
@@ -170,6 +171,7 @@ export default function RootLayout({
           <ChatbotRoot />
           <FloatingVinSticker />
           <MobileStickyLeadBar />
+          <AttributionTracker />
         </LoadingProvider>
       </body>
     </html>

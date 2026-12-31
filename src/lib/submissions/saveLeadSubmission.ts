@@ -11,6 +11,10 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import nodemailer from 'nodemailer';
+import {
+  LeadAttribution,
+  formatAttributionSummary,
+} from '@/lib/attribution/clientAttribution';
 
 function generateCustomId(length = 6): string {
   const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -62,6 +66,7 @@ export interface ChatbotLeadInput {
   searchedPartFormatted: string;
   sessionId?: string | null;
   vin?: string | null;
+  attribution?: LeadAttribution;
 }
 
 export interface ChatbotLeadResult {
@@ -100,6 +105,15 @@ export async function saveChatbotLeadToSubmissions(
     source: 'chatbot',
     ...(input.sessionId ? { sessionId: input.sessionId } : {}),
     ...(input.vin ? { vin: input.vin } : {}),
+    ...(input.attribution
+      ? {
+          channel: input.attribution.channel,
+          ...(input.attribution.gclid ? { gclid: input.attribution.gclid } : {}),
+          ...(input.attribution.utm_campaign ? { utm_campaign: input.attribution.utm_campaign } : {}),
+          ...(input.attribution.utm_term ? { utm_term: input.attribution.utm_term } : {}),
+          attribution: input.attribution,
+        }
+      : {}),
   });
 
   return {
@@ -161,6 +175,14 @@ export async function sendChatbotLeadEmail(
               ? `<tr>
             <td style="font-weight: bold; padding: 8px; border: 1px solid #ddd;">VIN:</td>
             <td style="padding: 8px; border: 1px solid #ddd;">${input.vin}</td>
+          </tr>`
+              : ''
+          }
+          ${
+            input.attribution
+              ? `<tr>
+            <td style="font-weight: bold; padding: 8px; border: 1px solid #ddd;">Traffic Source:</td>
+            <td style="padding: 8px; border: 1px solid #ddd;">${formatAttributionSummary(input.attribution)}</td>
           </tr>`
               : ''
           }
