@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { CategoryMeta, InventoryItem } from '@/lib/inventory/inventoryRepository';
 import InventoryCard from '../components/InventoryCard';
+import VehicleQuoteBox from '../components/VehicleQuoteBox';
 import { Search, ChevronRight, Layers, X } from 'lucide-react';
 
 const MAKE_LOGO_MAP: Record<string, string> = {
@@ -52,6 +53,22 @@ export default function PartsHubClient({
 
   const categories = (initialCategories || []).filter((c) => c.slug !== 'used-auto-parts');
   const inventorySource = useMemo(() => initialInventory || [], [initialInventory]);
+
+  // Read ?search= / ?q= / ?category= URL parameters on load (supports WebSite SearchAction & ad links)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const qParam = params.get('search') || params.get('q') || '';
+    if (qParam.trim()) {
+      setSearchQuery(qParam.trim());
+    }
+    const catParam = (params.get('category') || '').trim().toLowerCase();
+    if (catParam && categories.some((c) => c.slug === catParam)) {
+      setSelectedCategory(catParam);
+    }
+    // Run once on initial client mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Dynamically derive available makes from real inventory so zero links 404
   const activeMakeLinks = useMemo(() => {
@@ -293,18 +310,22 @@ export default function PartsHubClient({
             ))}
           </div>
         ) : (
-          <div className="bg-white rounded-2xl p-12 text-center border border-slate-200">
-            <Layers className="w-12 h-12 text-slate-400 mx-auto mb-3" />
-            <h3 className="text-lg font-bold text-slate-800 mb-1">No exact inventory match found</h3>
-            <p className="text-slate-500 text-sm max-w-md mx-auto mb-4">
-              We carry hundreds of unlisted assemblies in our warehouse partner network. Submit a quick quote request with your vehicle details.
-            </p>
-            <Link
-              href="/contact"
-              className="inline-flex items-center px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition-colors"
-            >
-              Submit Custom Part Request
-            </Link>
+          <div className="bg-white rounded-2xl p-6 sm:p-10 border border-slate-200 space-y-6">
+            <div className="text-center max-w-xl mx-auto">
+              <Layers className="w-10 h-10 text-blue-600 mx-auto mb-2" />
+              <h3 className="text-xl font-bold text-slate-900 mb-1">
+                No exact online SKU matched{searchQuery.trim() ? ` "${searchQuery.trim()}"` : ''}
+              </h3>
+              <p className="text-slate-600 text-sm leading-relaxed">
+                We source thousands of unlisted OEM assemblies daily from our nationwide dismantling network. Request live availability and pricing right here:
+              </p>
+            </div>
+            <div className="max-w-2xl mx-auto text-left">
+              <VehicleQuoteBox
+                vehicleDetails={searchQuery.trim() ? { category: searchQuery.trim() } : undefined}
+                compact
+              />
+            </div>
           </div>
         )}
       </section>

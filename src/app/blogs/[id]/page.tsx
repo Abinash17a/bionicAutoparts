@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Metadata } from "next";
 import { blogs, BlogArticle, BlogContentSection } from "../../data/blogsData";
 import { Button } from "@/components/ui/button";
+import VehicleQuoteBox from "../../components/VehicleQuoteBox";
 import {
   ArrowLeft,
   ArrowRight,
@@ -87,6 +88,33 @@ export async function generateMetadata({ params }: BlogPageProps): Promise<Metad
       images: [absoluteImageUrl],
     },
   };
+}
+
+function getGuideVehicleDefaults(blog: BlogArticle) {
+  const slug = blog.slug.toLowerCase();
+  if (slug.includes("ford-10r80")) {
+    return { make: "Ford", model: "F-150", category: "Used Transmissions" };
+  }
+  if (slug.includes("chevy-gmc-5-3l")) {
+    return { make: "Chevrolet", model: "Silverado 1500", category: "Used Engines" };
+  }
+  if (slug.includes("nissan-cvt")) {
+    return { make: "Nissan", model: "Altima", category: "Used Transmissions" };
+  }
+  if (slug.includes("pentastar")) {
+    return { make: "Jeep", model: "Grand Cherokee", category: "Used Engines" };
+  }
+  if (slug.includes("theta-ii")) {
+    return { make: "Hyundai", model: "Sonata", category: "Used Engines" };
+  }
+  const cat = (blog.category || "").toLowerCase();
+  if (cat.includes("transmission")) {
+    return { category: "Used Transmissions" };
+  }
+  if (cat.includes("engine")) {
+    return { category: "Used Engines" };
+  }
+  return { category: "Used Auto Parts" };
 }
 
 export default function BlogPage({ params }: BlogPageProps) {
@@ -589,6 +617,11 @@ export default function BlogPage({ params }: BlogPageProps) {
                 </div>
               </section>
             )}
+
+            {/* Inline Vehicle Fitment Quote Form */}
+            <div className="my-10">
+              <VehicleQuoteBox vehicleDetails={getGuideVehicleDefaults(blog)} compact />
+            </div>
 
             {/* Contextual Commercial CTA Section */}
             <div className="my-12 p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-blue-900 to-slate-900 text-white shadow-xl">
