@@ -32,15 +32,39 @@ export async function handleGetSubmissions(collectionName: SubmissionsCollection
 
 export async function handleUpdateSubmissionStatus(collectionName: SubmissionsCollection, req: NextRequest) {
   try {
-    const { id, status } = await req.json();
+    const { id, status, saleValue } = await req.json();
     if (!id) {
       return NextResponse.json({ error: 'Missing submission ID' }, { status: 400 });
     }
 
-    const docRef = doc(db, collectionName, id);
-    await updateDoc(docRef, { status });
+    const updatePayload: Record<string, unknown> = {};
+    if (typeof status === 'string' && status) {
+      updatePayload.status = status;
+      if (status === 'Approved') {
+        updatePayload.convertedAt = new Date().toISOString();
+      }
+    }
 
-    return NextResponse.json({ message: 'Status updated successfully!' });
+    if (saleValue !== undefined) {
+      if (saleValue === null || saleValue === '') {
+        updatePayload.saleValue = null;
+      } else {
+        const numericValue = Number(saleValue);
+        if (Number.isNaN(numericValue) || numericValue < 0) {
+          return NextResponse.json({ error: 'Invalid saleValue' }, { status: 400 });
+        }
+        updatePayload.saleValue = numericValue;
+      }
+    }
+
+    if (Object.keys(updatePayload).length === 0) {
+      return NextResponse.json({ error: 'No fields to update' }, { status: 400 });
+    }
+
+    const docRef = doc(db, collectionName, id);
+    await updateDoc(docRef, updatePayload);
+
+    return NextResponse.json({ message: 'Updated successfully!' });
   } catch (error: any) {
     console.error(`Error updating status in ${collectionName}:`, error);
     return NextResponse.json({ error: 'Error updating status' }, { status: 500 });
