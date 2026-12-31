@@ -1,7 +1,6 @@
 import { BOT_CONFIG } from "./config";
 import { getStoredAttribution } from "@/lib/attribution/clientAttribution";
 import {
-  ChatRequestBody,
   ChatResponseBody,
   DecodedVinBadge,
   SessionState,
