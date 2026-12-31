@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { ClickToRevealEmail } from "../components/ProtectedEmail";
 import { contactMethods, locations, features } from "../data/contactData";
+import { getStoredAttribution } from "@/lib/attribution/clientAttribution";
 
 export default function Contact() {
   const router = useRouter();
@@ -24,6 +25,7 @@ export default function Contact() {
     name: "",
     email: "",
     phone: "",
+    zipCode: "",
     year: "",
     make: "",
     model: "",
@@ -50,7 +52,10 @@ export default function Contact() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          attribution: getStoredAttribution(),
+        }),
       });
 
       if (response.ok) {
@@ -161,19 +166,38 @@ export default function Contact() {
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="phone" className="block text-xs font-semibold text-slate-700 mb-1">
-                  Phone Number
-                </label>
-                <input
-                  type="tel"
-                  id="phone"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                  placeholder="(617) 318-7948"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="phone" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Phone Number *
+                  </label>
+                  <input
+                    type="tel"
+                    id="phone"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                    placeholder="(617) 318-7948"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="zipCode" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Shipping Zip Code *
+                  </label>
+                  <input
+                    type="text"
+                    id="zipCode"
+                    name="zipCode"
+                    value={formData.zipCode}
+                    onChange={handleChange}
+                    className="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                    placeholder="e.g. 90210"
+                    required
+                  />
+                </div>
               </div>
 
               {/* Optional Automotive Specific Fields */}
@@ -259,7 +283,7 @@ export default function Contact() {
                   </>
                 ) : (
                   <>
-                    Submit Message (No URL Query Leak)
+                    Request Fitment &amp; Pricing Quote
                     <Send className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                   </>
                 )}

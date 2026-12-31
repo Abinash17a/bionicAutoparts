@@ -124,6 +124,13 @@ export default async function ModelPage({ params }: ModelPageProps) {
   const otherModelsForMake = getTopModelsForMake(makeSlug).filter(
     (m) => m.modelSlug !== modelSlug
   );
+  const inStockYearsSet = new Set(availableYears.map(Number));
+  const popularYearRange = [
+    2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012, 2011, 2010,
+  ];
+  const displayYears = topModel
+    ? Array.from(new Set([...availableYears.map(Number), ...popularYearRange])).sort((a, b) => b - a)
+    : availableYears.map(Number).sort((a, b) => b - a);
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://usausedautopart.com';
 
@@ -315,25 +322,45 @@ export default async function ModelPage({ params }: ModelPageProps) {
           </div>
         )}
 
-        {/* Year Navigation (when stocked) */}
-        {availableYears.length > 0 && (
+        {/* Year Navigation (In-Stock + Popular Model Years for Top 30 Models) */}
+        {displayYears.length > 0 && (
           <div className="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
-            <h2 className="text-lg font-bold text-slate-900 mb-2">
-              Select {makeName} {modelName} Model Year
-            </h2>
-            <p className="text-sm text-slate-500 mb-4">
-              Choose your model year for exact engine codes, gear ratios, and live inventory.
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {availableYears.map((yr) => (
-                <Link
-                  key={yr}
-                  href={`/${category.slug}/${makeSlug}/${modelSlug}/${yr}`}
-                  className="p-3 rounded-lg border border-slate-200 hover:border-blue-500 hover:bg-blue-50 text-slate-800 font-bold text-center transition-all"
-                >
-                  {yr} {modelName}
-                </Link>
-              ))}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">
+                  Select {makeName} {modelName} Model Year
+                </h2>
+                <p className="text-sm text-slate-500">
+                  Choose your exact model year for VIN-verified engine/transmission fitment and pricing.
+                </p>
+              </div>
+              {inStockYearsSet.size > 0 && (
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full self-start sm:self-auto">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  In-Stock Ready to Ship
+                </span>
+              )}
+            </div>
+            <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5">
+              {displayYears.map((yr) => {
+                const isInStock = inStockYearsSet.has(yr);
+                return (
+                  <Link
+                    key={yr}
+                    href={`/${category.slug}/${makeSlug}/${modelSlug}/${yr}`}
+                    className={`p-2.5 rounded-lg border text-sm font-bold text-center transition-all flex items-center justify-center gap-1.5 ${
+                      isInStock
+                        ? 'border-emerald-300 bg-emerald-50/50 hover:border-emerald-500 text-slate-900'
+                        : 'border-slate-200 hover:border-blue-500 hover:bg-blue-50 text-slate-800'
+                    }`}
+                  >
+                    {isInStock && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                    )}
+                    <span>{yr}</span>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         )}
