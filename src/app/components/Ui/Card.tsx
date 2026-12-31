@@ -9,6 +9,7 @@ import {
   Phone,
   User,
   Hash,
+  Trash2,
 } from "lucide-react"
 
 interface SubmissionCardProps {
@@ -39,6 +40,9 @@ interface SubmissionCardProps {
   landingPage?: string
   saleValue?: number | null
   onSaleValueSave?: (value: number | null) => void
+  selected?: boolean
+  onToggleSelect?: () => void
+  onDelete?: () => void
 }
 
 type CardProps = SubmissionCardProps
@@ -90,6 +94,9 @@ const SubmissionCard: React.FC<CardProps> = (props) => {
     landingPage,
     saleValue,
     onSaleValueSave,
+    selected = false,
+    onToggleSelect,
+    onDelete,
   } = props
 
   const [copiedGclid, setCopiedGclid] = useState(false)
@@ -196,18 +203,42 @@ const SubmissionCard: React.FC<CardProps> = (props) => {
 
   return (
     <div
-      className={`bg-white rounded-lg shadow-md border border-gray-200 transition-all duration-200 hover:shadow-lg ${className}`}
+      className={`bg-white rounded-lg shadow-md border transition-all duration-200 hover:shadow-lg ${
+        selected ? "ring-2 ring-blue-500 border-blue-400" : "border-gray-200"
+      } ${className}`}
     >
       {/* Header */}
       <div className="p-6 pb-3">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-2">
-            <User className="h-5 w-5 text-gray-500" />
-            <h3 className="text-lg font-semibold text-gray-900">{name}</h3>
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            {onToggleSelect && (
+              <input
+                type="checkbox"
+                checked={selected}
+                onChange={onToggleSelect}
+                aria-label={`Select lead ${name}`}
+                className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0"
+              />
+            )}
+            <User className="h-5 w-5 text-gray-500 shrink-0" />
+            <h3 className="text-lg font-semibold text-gray-900 truncate">{name}</h3>
           </div>
-          <span className={`px-2 py-1 text-xs font-medium rounded-full ${getBadgeColor(status)}`}>
-            {status || "Pending"}
-          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className={`px-2 py-1 text-xs font-medium rounded-full ${getBadgeColor(status)}`}>
+              {status || "Pending"}
+            </span>
+            {onDelete && (
+              <button
+                type="button"
+                onClick={onDelete}
+                aria-label={`Delete lead ${name}`}
+                title="Delete lead"
+                className="p-1 rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </div>
         {(channel || source || isOnlineReservation) && (
           <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
