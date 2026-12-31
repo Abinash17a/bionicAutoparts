@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '../../lib/firebase';
-import { collection, addDoc, query, where, getDocs, doc, getDoc, updateDoc, setDoc } from 'firebase/firestore';
+import { collection, addDoc, query, where, getDocs } from 'firebase/firestore';
 import nodemailer from 'nodemailer';
 import { waitUntil } from '@vercel/functions';
 import {
@@ -19,51 +19,10 @@ function generateCustomId(length = 6) {
   return result;
 }
 
-async function getCounterValue() {
-  const counterRef = doc(db, 'counters', 'submissionCounter');
-  try {
-    const counterDoc = await getDoc(counterRef);
-    if (!counterDoc.exists()) {
-      await setDoc(counterRef, { count: 0 });
-      return 0;
-    }
-    return counterDoc.data().count;
-  } catch (error) {
-    console.error("Error retrieving counter:", error);
-    throw error;
-  }
-}
-
-async function updateCounter(counterValue: any) {
-  const counterRef = doc(db, 'counters', 'submissionCounter');
-  try {
-    await updateDoc(counterRef, { count: counterValue });
-  } catch (error) {
-    console.error("Error updating counter:", error);
-    throw error;
-  }
-}
-
-let targetCollection: string = '';
 async function getRandomCollection(): Promise<string> {
-  try {
-    let counter = await getCounterValue();
-    counter++;
-
-    const collection = counter % 10 <= 2 ? 'submissionsv2' : 'submissions';
-    targetCollection = collection;
-    console.log("Target collection updated to:", targetCollection);
-
-    await updateCounter(counter);
-
-    return collection;
-  } catch (error) {
-    console.error("Error determining the target collection:", error);
-    throw error;
-  }
+  // All leads now route exclusively to 'submissions' (/zen)
+  return 'submissions';
 }
-
-console.log("target collection is", targetCollection);
 
 // Email transporter - created once and reused
 let emailTransporter: any = null;

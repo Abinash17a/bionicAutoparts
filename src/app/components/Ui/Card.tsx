@@ -31,6 +31,12 @@ interface SubmissionCardProps {
   className?: string
   partImageUrl?: string // for single-image legacy support
   partImageUrls?: string[] // preferred: array of image URLs
+  source?: string
+  channel?: string
+  gclid?: string
+  utmCampaign?: string
+  utmTerm?: string
+  landingPage?: string
 }
 
 type CardProps = SubmissionCardProps
@@ -74,7 +80,33 @@ const SubmissionCard: React.FC<CardProps> = (props) => {
     handleImageUpload,
     partImageUrl,
     partImageUrls = [],
+    source,
+    channel,
+    gclid,
+    utmCampaign,
+    utmTerm,
+    landingPage,
   } = props
+
+  const [copiedGclid, setCopiedGclid] = useState(false)
+
+  const getChannelBadgeStyle = (ch?: string) => {
+    const c = (ch || "").toLowerCase()
+    if (c.includes("google ads")) return "bg-blue-100 text-blue-800 border-blue-200"
+    if (c.includes("bing ads")) return "bg-cyan-100 text-cyan-800 border-cyan-200"
+    if (c.includes("organic")) return "bg-emerald-100 text-emerald-800 border-emerald-200"
+    return "bg-slate-100 text-slate-700 border-slate-200"
+  }
+
+  const isOnlineReservation = (searchedPartFormatted || "").startsWith("[ONLINE ORDER RESERVATION")
+
+  const handleCopyGclid = () => {
+    if (!gclid || typeof navigator === "undefined") return
+    navigator.clipboard?.writeText(gclid).then(() => {
+      setCopiedGclid(true)
+      setTimeout(() => setCopiedGclid(false), 1800)
+    })
+  }
 
   // Merge single legacy URL + array
   const images = React.useMemo(() => {
@@ -168,6 +200,34 @@ const SubmissionCard: React.FC<CardProps> = (props) => {
             {status || "Pending"}
           </span>
         </div>
+        {(channel || source || isOnlineReservation) && (
+          <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
+            {channel && (
+              <span
+                className={`px-2 py-0.5 text-[11px] font-semibold rounded-full border ${getChannelBadgeStyle(
+                  channel
+                )}`}
+              >
+                {channel}
+              </span>
+            )}
+            {source === "chatbot" && (
+              <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-purple-100 text-purple-800 border border-purple-200">
+                Tony Chatbot
+              </span>
+            )}
+            {source === "car-guide-vin-inquiry" && (
+              <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">
+                VIN Check
+              </span>
+            )}
+            {isOnlineReservation && (
+              <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                Online Reservation
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Content */}
@@ -216,6 +276,36 @@ const SubmissionCard: React.FC<CardProps> = (props) => {
               </p>
             </div>
           </div>
+
+          {(gclid || utmCampaign || utmTerm || landingPage) && (
+            <div className="bg-blue-50/70 border border-blue-200/80 rounded-md p-2.5 text-[11px] text-blue-950 space-y-1">
+              {utmCampaign && (
+                <div>
+                  <span className="font-semibold">Campaign:</span> {utmCampaign}
+                  {utmTerm ? ` • Keyword: ${utmTerm}` : ""}
+                </div>
+              )}
+              {landingPage && (
+                <div className="truncate">
+                  <span className="font-semibold">Landing:</span> {landingPage}
+                </div>
+              )}
+              {gclid && (
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <span className="font-mono truncate">
+                    <span className="font-sans font-semibold">GCLID:</span> {gclid}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyGclid}
+                    className="shrink-0 px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[10px] transition-colors"
+                  >
+                    {copiedGclid ? "Copied!" : "Copy GCLID"}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="border-t border-gray-200" />
