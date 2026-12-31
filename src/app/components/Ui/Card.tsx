@@ -10,6 +10,9 @@ import {
   User,
   Hash,
   Trash2,
+  Pencil,
+  Check,
+  X,
 } from "lucide-react"
 
 interface SubmissionCardProps {
@@ -43,6 +46,7 @@ interface SubmissionCardProps {
   selected?: boolean
   onToggleSelect?: () => void
   onDelete?: () => void
+  onPartInfoSave?: (newPartInfo: string) => Promise<boolean> | void
 }
 
 type CardProps = SubmissionCardProps
@@ -97,14 +101,24 @@ const SubmissionCard: React.FC<CardProps> = (props) => {
     selected = false,
     onToggleSelect,
     onDelete,
+    onPartInfoSave,
   } = props
 
   const [copiedGclid, setCopiedGclid] = useState(false)
   const [saleInput, setSaleInput] = useState(saleValue != null ? String(saleValue) : "")
+  const [isEditingPart, setIsEditingPart] = useState(false)
+  const [partDraft, setPartDraft] = useState(searchedPartFormatted || "")
+  const [savingPart, setSavingPart] = useState(false)
 
   useEffect(() => {
     setSaleInput(saleValue != null ? String(saleValue) : "")
   }, [saleValue])
+
+  useEffect(() => {
+    if (!isEditingPart) {
+      setPartDraft(searchedPartFormatted || "")
+    }
+  }, [searchedPartFormatted, isEditingPart])
 
   const getChannelBadgeStyle = (ch?: string) => {
     const c = (ch || "").toLowerCase()
@@ -309,11 +323,74 @@ const SubmissionCard: React.FC<CardProps> = (props) => {
         <div className="space-y-2">
           <div className="flex items-start gap-2 text-sm">
             <Package className="h-4 w-4 text-gray-500 mt-0.5" />
-            <div className="flex-1">
-              <span className="font-medium text-gray-600">Part Information:</span>
-              <p className="text-gray-900 mt-1 bg-gray-50 p-2 rounded text-xs font-mono whitespace-pre-wrap">
-                {searchedPartFormatted}
-              </p>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-gray-600">Part Information:</span>
+                {onPartInfoSave && !isEditingPart && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPartDraft(searchedPartFormatted || "")
+                      setIsEditingPart(true)
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold text-blue-700 hover:bg-blue-50 border border-blue-200 transition-colors"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    Edit
+                  </button>
+                )}
+              </div>
+
+              {isEditingPart ? (
+                <div className="mt-1.5 space-y-2">
+                  <textarea
+                    rows={3}
+                    value={partDraft}
+                    onChange={(e) => setPartDraft(e.target.value)}
+                    disabled={savingPart}
+                    className="w-full p-2 text-xs font-mono text-gray-900 bg-white border border-blue-400 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={savingPart || !partDraft.trim()}
+                      onClick={async () => {
+                        const trimmed = partDraft.trim()
+                        if (!trimmed || !onPartInfoSave) return
+                        setSavingPart(true)
+                        try {
+                          const ok = await onPartInfoSave(trimmed)
+                          if (ok !== false) {
+                            setIsEditingPart(false)
+                          }
+                        } finally {
+                          setSavingPart(false)
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-xs font-semibold transition-colors"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      {savingPart ? "Saving..." : "Save"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingPart}
+                      onClick={() => {
+                        setPartDraft(searchedPartFormatted || "")
+                        setIsEditingPart(false)
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-gray-900 mt-1 bg-gray-50 p-2 rounded text-xs font-mono whitespace-pre-wrap break-words">
+                  {searchedPartFormatted}
+                </p>
+              )}
             </div>
           </div>
 

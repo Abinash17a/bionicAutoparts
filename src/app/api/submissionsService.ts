@@ -141,7 +141,7 @@ export async function handleUpdateSubmissionStatus(collectionName: SubmissionsCo
       return NextResponse.json({ error: 'Unauthorized. Please sign in.' }, { status: 401 });
     }
 
-    const { id, status, saleValue } = await req.json();
+    const { id, status, saleValue, searchedPartFormatted } = await req.json();
     if (!id) {
       return NextResponse.json({ error: 'Missing submission ID' }, { status: 400 });
     }
@@ -164,6 +164,13 @@ export async function handleUpdateSubmissionStatus(collectionName: SubmissionsCo
         }
         updatePayload.saleValue = numericValue;
       }
+    }
+
+    if (searchedPartFormatted !== undefined) {
+      if (typeof searchedPartFormatted !== 'string' || !searchedPartFormatted.trim()) {
+        return NextResponse.json({ error: 'Part information cannot be empty' }, { status: 400 });
+      }
+      updatePayload.searchedPartFormatted = searchedPartFormatted.trim().slice(0, 2000);
     }
 
     if (Object.keys(updatePayload).length === 0) {
