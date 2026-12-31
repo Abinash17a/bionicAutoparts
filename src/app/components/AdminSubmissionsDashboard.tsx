@@ -110,7 +110,7 @@ export default function AdminSubmissionsDashboard({
 
   // Selection & Google Ads Offline Conversion export
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [conversionName, setConversionName] = useState('Qualified lead');
+  const [conversionName, setConversionName] = useState('Import Qualified Leads');
   const [exportScope, setExportScope] = useState<'approved' | 'all'>('approved');
 
   const logoutTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -213,7 +213,10 @@ export default function AdminSubmissionsDashboard({
   useEffect(() => {
     setIsMounted(true);
     const savedConvName = localStorage.getItem(GADS_CONV_NAME_KEY);
-    if (savedConvName) {
+    if (savedConvName === 'Qualified lead') {
+      setConversionName('Import Qualified Leads');
+      localStorage.setItem(GADS_CONV_NAME_KEY, 'Import Qualified Leads');
+    } else if (savedConvName) {
       setConversionName(savedConvName);
     }
 
@@ -578,7 +581,7 @@ export default function AdminSubmissionsDashboard({
       return;
     }
 
-    const nameToUse = conversionName.trim() || 'Qualified lead';
+    const nameToUse = conversionName.trim() || 'Import Qualified Leads';
     localStorage.setItem(GADS_CONV_NAME_KEY, nameToUse);
 
     const lines: string[] = [
@@ -960,7 +963,7 @@ export default function AdminSubmissionsDashboard({
                       setConversionName(e.target.value);
                       localStorage.setItem(GADS_CONV_NAME_KEY, e.target.value);
                     }}
-                    placeholder="Qualified lead"
+                    placeholder="Import Qualified Leads"
                     className="px-3 py-2 text-xs border border-blue-200 rounded-lg bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 w-44"
                   />
                 </div>
