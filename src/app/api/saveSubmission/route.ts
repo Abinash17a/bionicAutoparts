@@ -103,7 +103,7 @@ async function sendEmail(
           </table>
           <p style="font-size: 14px; color: #555;">This is an automated notification. If you have any questions, please contact support.</p>
           <footer style="margin-top: 20px; text-align: center; font-size: 14px; color: #888;">
-            &copy; ${new Date().getFullYear()} American Dismantling. All rights reserved.
+            &copy; ${new Date().getFullYear()} USA Used Auto Parts. All rights reserved.
           </footer>
         </div>
       `,

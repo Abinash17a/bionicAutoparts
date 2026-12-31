@@ -36,6 +36,12 @@ export async function handleGetSubmissions(collectionName: SubmissionsCollection
       return NextResponse.json({ submissions });
     }
 
+    // Require Firebase Auth for listing submissions in /zen
+    const adminUser = await requirePortalAuth(req);
+    if (!adminUser) {
+      return NextResponse.json({ error: 'Unauthorized. Please sign in.' }, { status: 401 });
+    }
+
     // Optimized /zen listing query: date-bounded & limited to avoid heavy Firestore reads
     const startDate = searchParams.get('startDate') || '';
     const endDate = searchParams.get('endDate') || '';
@@ -130,6 +136,11 @@ export async function handleDeleteSubmissions(collectionName: SubmissionsCollect
 
 export async function handleUpdateSubmissionStatus(collectionName: SubmissionsCollection, req: NextRequest) {
   try {
+    const adminUser = await requirePortalAuth(req);
+    if (!adminUser) {
+      return NextResponse.json({ error: 'Unauthorized. Please sign in.' }, { status: 401 });
+    }
+
     const { id, status, saleValue } = await req.json();
     if (!id) {
       return NextResponse.json({ error: 'Missing submission ID' }, { status: 400 });

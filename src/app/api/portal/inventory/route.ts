@@ -32,6 +32,7 @@ function revalidateInventoryPaths(item: {
     revalidatePath(`/${item.categorySlug}/${item.makeSlug}/${item.modelSlug}`);
     revalidatePath(`/${item.categorySlug}/${item.makeSlug}/${item.modelSlug}/${item.year}`);
     revalidatePath('/sitemap.xml');
+    revalidatePath('/api/feeds/google-merchant.xml');
   } catch (err) {
     console.warn('[Portal Inventory] revalidatePath warning:', err);
   }

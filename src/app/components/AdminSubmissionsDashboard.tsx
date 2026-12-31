@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -92,6 +92,7 @@ export default function AdminSubmissionsDashboard({
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
@@ -153,8 +154,24 @@ export default function AdminSubmissionsDashboard({
     logoutTimerRef.current = setTimeout(handleLogout, 2 * 60 * 60 * 1000);
   }, [handleLogout]);
 
+  const getAuthHeaders = useCallback(async (includeJson = false): Promise<Record<string, string>> => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      throw new Error('Session expired — please sign in again.');
+    }
+    const idToken = await currentUser.getIdToken();
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${idToken}`,
+    };
+    if (includeJson) {
+      headers['Content-Type'] = 'application/json';
+    }
+    return headers;
+  }, []);
+
   const fetchData = useCallback(
     async (opts?: FetchOptions) => {
+      if (!auth.currentUser) return;
       const nextStart = opts?.startDate !== undefined ? opts.startDate : latestQueryRef.current.startDate;
       const nextEnd = opts?.endDate !== undefined ? opts.endDate : latestQueryRef.current.endDate;
       const nextLimit = opts?.limit !== undefined ? opts.limit : latestQueryRef.current.limit;
@@ -162,13 +179,14 @@ export default function AdminSubmissionsDashboard({
 
       setLoading(true);
       try {
+        const headers = await getAuthHeaders(false);
         const params = new URLSearchParams();
         params.set('limit', String(nextLimit));
         if (nextStart) params.set('startDate', nextStart);
         if (nextEnd) params.set('endDate', nextEnd);
         params.set('timestamp', String(Date.now()));
 
-        const response = await fetch(`${getSubmissionsUrl}?${params.toString()}`);
+        const response = await fetch(`${getSubmissionsUrl}?${params.toString()}`, { headers });
         const data = await response.json();
         if (response.ok) {
           const sortedData = (data.submissions || []).sort((a: any, b: any) => {
@@ -180,7 +198,7 @@ export default function AdminSubmissionsDashboard({
           setSelectedIds(new Set());
           setLastRefreshed(new Date().toLocaleTimeString());
         } else {
-          toast.error(data.message || 'Error fetching submissions');
+          toast.error(data.error || data.message || 'Error fetching submissions');
         }
       } catch (err) {
         console.error('Error in fetchData:', err);
@@ -189,7 +207,7 @@ export default function AdminSubmissionsDashboard({
         setLoading(false);
       }
     },
-    [getSubmissionsUrl]
+    [getSubmissionsUrl, getAuthHeaders]
   );
 
   useEffect(() => {
@@ -198,13 +216,26 @@ export default function AdminSubmissionsDashboard({
     if (savedConvName) {
       setConversionName(savedConvName);
     }
-    const loggedInUser = localStorage.getItem('isLoggedIn');
-    if (loggedInUser === 'true') {
-      setIsLoggedIn(true);
-      fetchData({ startDate: '', endDate: '', limit: 50 });
-      resetLogoutTimer();
-    }
-    return () => clearTimers();
+
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      if (currentUser) {
+        setIsLoggedIn(true);
+        localStorage.setItem('isLoggedIn', 'true');
+        fetchData({ startDate: '', endDate: '', limit: 50 });
+        resetLogoutTimer();
+      } else {
+        setIsLoggedIn(false);
+        localStorage.removeItem('isLoggedIn');
+        setUserData([]);
+        setSelectedIds(new Set());
+      }
+      setAuthReady(true);
+    });
+
+    return () => {
+      unsubscribe();
+      clearTimers();
+    };
   }, [fetchData, resetLogoutTimer, clearTimers]);
 
   useEffect(() => {
@@ -229,7 +260,6 @@ export default function AdminSubmissionsDashboard({
       toast.success('Login successful!');
       setIsLoggedIn(true);
       localStorage.setItem('isLoggedIn', 'true');
-      fetchData({ startDate: '', endDate: '', limit: 50 });
       resetLogoutTimer();
       setPassword('');
     } catch (err: any) {
@@ -243,9 +273,10 @@ export default function AdminSubmissionsDashboard({
   // Optimistic update: 0 extra Firestore reads!
   const handleStatusChange = async (submissionId: string, status: string) => {
     try {
+      const headers = await getAuthHeaders(true);
       const response = await fetch(updateStatusUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ id: submissionId, status }),
       });
       if (response.ok) {
@@ -259,18 +290,20 @@ export default function AdminSubmissionsDashboard({
         );
         toast.success(`Status updated to ${status}!`);
       } else {
-        toast.error('Failed to update status');
+        const errData = await response.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to update status');
       }
-    } catch {
-      toast.error('Error updating status');
+    } catch (err: any) {
+      toast.error(err?.message || 'Error updating status');
     }
   };
 
   const handleSaleValueSave = async (submissionId: string, saleValue: number | null) => {
     try {
+      const headers = await getAuthHeaders(true);
       const response = await fetch(updateStatusUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ id: submissionId, saleValue }),
       });
       if (response.ok) {
@@ -279,10 +312,11 @@ export default function AdminSubmissionsDashboard({
         );
         toast.success(saleValue != null ? `Sale value saved ($${saleValue})` : 'Sale value cleared');
       } else {
-        toast.error('Failed to save sale value');
+        const errData = await response.json().catch(() => ({}));
+        toast.error(errData.error || 'Failed to save sale value');
       }
-    } catch {
-      toast.error('Error saving sale value');
+    } catch (err: any) {
+      toast.error(err?.message || 'Error saving sale value');
     }
   };
 
@@ -596,7 +630,13 @@ export default function AdminSubmissionsDashboard({
     }
   };
 
-  if (!isMounted) return null;
+  if (!isMounted || !authReady) {
+    return (
+      <div className="container mx-auto py-16 px-4 text-center text-sm text-gray-500">
+        Checking admin session…
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto py-8 px-4 max-w-7xl">
