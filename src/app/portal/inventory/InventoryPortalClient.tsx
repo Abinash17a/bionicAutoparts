@@ -28,7 +28,58 @@ import {
   RefreshCw,
   Wand2,
   X,
+  FileSpreadsheet,
+  Download,
 } from 'lucide-react';
+
+function parseCsvRows(text: string): Record<string, string>[] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(cell.trim());
+      cell = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && next === '\n') i++;
+      row.push(cell.trim());
+      cell = '';
+      if (row.some((c) => c.length > 0)) rows.push(row);
+      row = [];
+    } else {
+      cell += ch;
+    }
+  }
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell.trim());
+    if (row.some((c) => c.length > 0)) rows.push(row);
+  }
+
+  if (rows.length < 2) return [];
+  const headers = rows[0].map((h) => h.trim());
+  return rows.slice(1).map((vals) => {
+    const rec: Record<string, string> = {};
+    headers.forEach((h, idx) => {
+      if (h) rec[h] = vals[idx] ?? '';
+    });
+    return rec;
+  });
+}
 
 interface FormState {
   id: string;
@@ -108,6 +159,9 @@ export default function InventoryPortalClient() {
   const [vinLoading, setVinLoading] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [bulkRows, setBulkRows] = useState<Record<string, string>[]>([]);
+  const [bulkFileName, setBulkFileName] = useState('');
+  const [bulkImporting, setBulkImporting] = useState(false);
   const [toast, setToast] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -188,6 +242,77 @@ export default function InventoryPortalClient() {
   const handleLogout = async () => {
     await signOut(auth);
     setItems([]);
+  };
+
+  const handleDownloadCsvTemplate = () => {
+    const headers =
+      'year,make,model,partName,categorySlug,price,donorMileage,oemPartNumber,interchangeNumber,donorVin,condition,availability,image,fitmentNotes';
+    const row1 =
+      '2018,Ford,F-150,"3.5L EcoBoost V6 Engine Assembly",used-engines,3450,"52,000 Miles",HL3Z-6007-A,300-10412,1FTEW1EG8JFA12345,"Grade A — Compression Tested OEM","In Stock",,"Fits 2017-2020 Ford F-150 3.5L EcoBoost Gen 2"';
+    const row2 =
+      '2017,Nissan,Altima,"2.5L CVT Automatic Transmission",used-transmissions,1450,"64,000 Miles",31020-3VX0A,400-09876,1N4AL3AP9HC123456,"Grade A — Bench Tested OEM","In Stock",,"Matches JF016E CVT — verify VIN before install"';
+    const blob = new Blob([[headers, row1, row2].join('\n')], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', 'inventory-template.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleBulkCsvFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = parseCsvRows(text);
+      setBulkRows(parsed);
+      setBulkFileName(file.name);
+      if (parsed.length === 0) {
+        setToast({
+          type: 'error',
+          message: 'No data rows found in CSV. Use the template headers.',
+        });
+      }
+    } catch (err: any) {
+      setToast({ type: 'error', message: err?.message || 'Could not read CSV file.' });
+    }
+    e.target.value = '';
+  };
+
+  const handleBulkImport = async () => {
+    if (bulkRows.length === 0) return;
+    setBulkImporting(true);
+    setToast(null);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/portal/inventory/bulk', {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: bulkRows.slice(0, 100) }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Bulk CSV import failed');
+      }
+      setToast({
+        type: 'success',
+        message: `Imported ${data.importedCount} part(s) with Auto-SEO, sitemap & Google Merchant feed updated${
+          data.skippedCount ? ` (${data.skippedCount} skipped)` : ''
+        }!`,
+      });
+      setBulkRows([]);
+      setBulkFileName('');
+      await loadInventory();
+    } catch (err: any) {
+      setToast({ type: 'error', message: err?.message || 'Bulk CSV import failed.' });
+    } finally {
+      setBulkImporting(false);
+    }
   };
 
   const handleDecodeVin = async () => {
@@ -600,6 +725,66 @@ export default function InventoryPortalClient() {
             </button>
           </div>
         )}
+
+        {/* Bulk CSV Import Panel */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
+                <h2 className="text-base font-bold text-slate-900">
+                  Bulk CSV Import (Up to 100 Parts / Upload)
+                </h2>
+              </div>
+              <p className="text-xs text-slate-500">
+                Upload a CSV spreadsheet to publish dozens of SKU pages at once — automatically creates Product JSON-LD, updates sitemap.xml &amp; Google Merchant feed, and pings IndexNow.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleDownloadCsvTemplate}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download CSV Template
+              </button>
+
+              <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition-colors">
+                <Upload className="w-3.5 h-3.5" />
+                Choose CSV File
+                <input
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={handleBulkCsvFile}
+                  className="hidden"
+                />
+              </label>
+
+              {bulkRows.length > 0 && (
+                <button
+                  type="button"
+                  disabled={bulkImporting}
+                  onClick={handleBulkImport}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white text-xs font-bold shadow transition-colors"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {bulkImporting
+                    ? 'Importing…'
+                    : `Import ${Math.min(bulkRows.length, 100)} Parts with Auto-SEO`}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {bulkRows.length > 0 && (
+            <p className="mt-3 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+              Loaded <strong>{bulkFileName}</strong> — Found <strong>{bulkRows.length}</strong> row(s) ready to import
+              {bulkRows.length > 100 ? ' (first 100 will be imported in this batch)' : ''}.
+            </p>
+          )}
+        </div>
 
         {/* Main 2-Column Add Part + Live Auto-SEO Preview */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

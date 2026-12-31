@@ -89,7 +89,7 @@ async function verifyWithIdentityToolkit(idToken: string): Promise<VerifiedAdmin
 }
 
 export async function requirePortalAuth(
-  req: NextRequest
+  req: Request | NextRequest
 ): Promise<VerifiedAdminUser | null> {
   const authHeader = req.headers.get('authorization') || '';
   const match = authHeader.match(/^Bearer\s+(.+)$/i);

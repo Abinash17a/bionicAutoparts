@@ -23,7 +23,7 @@ export default function Footer() {
 
       {/* Main Footer Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-12">
-        <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6 lg:gap-8">
+        <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-6 gap-4 md:gap-6 lg:gap-8">
 
           {/* Company Info */}
           <div className="col-span-2 lg:col-span-2">
@@ -82,8 +82,65 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/blogs" prefetch={false} className="text-gray-300 hover:text-white transition-colors text-sm md:text-base">
+                <Link href="/blogs" className="text-gray-300 hover:text-white transition-colors text-sm md:text-base">
                   Automotive Guides
+                </Link>
+              </li>
+              <li>
+                <Link href="/about-us" className="text-gray-300 hover:text-white transition-colors text-sm md:text-base">
+                  About Us
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="text-gray-300 hover:text-white transition-colors text-sm md:text-base">
+                  Contact Us
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Popular Makes (Site-wide SEO Internal Linking) */}
+          <div>
+            <h3 className="text-base md:text-lg font-semibold mb-3 md:mb-4 text-white">Popular Makes</h3>
+            <ul className="space-y-1 md:space-y-2">
+              <li>
+                <Link href="/used-engines/ford" className="text-gray-300 hover:text-white transition-colors text-sm md:text-base">
+                  Ford
+                </Link>
+              </li>
+              <li>
+                <Link href="/used-engines/chevrolet" className="text-gray-300 hover:text-white transition-colors text-sm md:text-base">
+                  Chevrolet
+                </Link>
+              </li>
+              <li>
+                <Link href="/used-engines/toyota" className="text-gray-300 hover:text-white transition-colors text-sm md:text-base">
+                  Toyota
+                </Link>
+              </li>
+              <li>
+                <Link href="/used-engines/honda" className="text-gray-300 hover:text-white transition-colors text-sm md:text-base">
+                  Honda
+                </Link>
+              </li>
+              <li>
+                <Link href="/used-transmissions/nissan" className="text-gray-300 hover:text-white transition-colors text-sm md:text-base">
+                  Nissan
+                </Link>
+              </li>
+              <li>
+                <Link href="/used-engines/jeep" className="text-gray-300 hover:text-white transition-colors text-sm md:text-base">
+                  Jeep
+                </Link>
+              </li>
+              <li>
+                <Link href="/used-engines/ram" className="text-gray-300 hover:text-white transition-colors text-sm md:text-base">
+                  Ram
+                </Link>
+              </li>
+              <li>
+                <Link href="/used-engines/gmc" className="text-gray-300 hover:text-white transition-colors text-sm md:text-base">
+                  GMC
                 </Link>
               </li>
             </ul>

@@ -55,11 +55,37 @@ const CATEGORY_SHORTCUTS = [
   { href: '/used-interior-parts', label: 'Interior Parts' },
 ];
 
+const POPULAR_MAKE_LINKS = [
+  { href: '/used-engines/ford', label: 'Ford Engines' },
+  { href: '/used-engines/chevrolet', label: 'Chevrolet Engines' },
+  { href: '/used-engines/toyota', label: 'Toyota Engines' },
+  { href: '/used-engines/honda', label: 'Honda Engines' },
+  { href: '/used-engines/jeep', label: 'Jeep Engines' },
+  { href: '/used-engines/ram', label: 'Ram Engines' },
+  { href: '/used-engines/gmc', label: 'GMC Engines' },
+  { href: '/used-engines/hyundai', label: 'Hyundai Engines' },
+  { href: '/used-transmissions/ford', label: 'Ford Transmissions' },
+  { href: '/used-transmissions/nissan', label: 'Nissan CVT & Transmissions' },
+  { href: '/used-transmissions/chevrolet', label: 'Chevy Transmissions' },
+  { href: '/used-transmissions/toyota', label: 'Toyota Transmissions' },
+];
+
+const POPULAR_MODEL_LINKS = [
+  { href: '/used-engines/ford/f-150', label: 'Ford F-150 Engines' },
+  { href: '/used-engines/chevrolet/silverado-1500', label: 'Silverado 1500 Engines' },
+  { href: '/used-engines/toyota/camry', label: 'Toyota Camry Engines' },
+  { href: '/used-transmissions/nissan/altima', label: 'Nissan Altima CVTs' },
+  { href: '/used-engines/jeep/wrangler', label: 'Jeep Wrangler Engines' },
+  { href: '/used-engines/honda/accord', label: 'Honda Accord Engines' },
+  { href: '/used-transmissions/ford/f-150', label: 'Ford F-150 Transmissions' },
+  { href: '/used-engines/hyundai/sonata', label: 'Hyundai Sonata Engines' },
+];
+
 export default async function Home() {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://usausedautopart.com';
   const inventoryItems = await getAllActiveInventory();
   const featuredItems = inventoryItems.slice(0, 6);
-  const featuredGuides = blogs.slice(0, 6);
+  const featuredGuides = [...blogs].slice(-6).reverse();
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -112,9 +138,6 @@ export default async function Home() {
       className="min-h-screen"
       style={{
         backgroundColor: '#023047',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        backgroundAttachment: 'fixed',
       }}
     >
       <script
@@ -252,6 +275,61 @@ export default async function Home() {
 
         <CarAboutSection />
         <CarPartsCardsSection />
+
+        {/* Popular OEM Makes & Models Internal Linking Hub */}
+        <section className="bg-slate-900 py-12 px-4 sm:px-6 lg:px-8 border-t border-slate-800">
+          <div className="max-w-7xl mx-auto space-y-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-blue-400">
+                  Direct Nationwide Sourcing
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">
+                  Popular OEM Makes &amp; Models We Source Daily
+                </h2>
+                <p className="text-sm text-slate-300 mt-1">
+                  Explore VIN-verified engine and transmission hubs backed by our 6-month replacement warranty.
+                </p>
+              </div>
+              <Link
+                href="/used-engines"
+                className="inline-flex items-center self-start sm:self-auto px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors shrink-0"
+              >
+                Explore All Makes &rarr;
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {POPULAR_MAKE_LINKS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-blue-400/50 text-slate-100 hover:text-white text-xs sm:text-sm font-semibold transition-all flex items-center justify-between"
+                >
+                  <span>{item.label}</span>
+                  <span className="text-blue-400">&rarr;</span>
+                </Link>
+              ))}
+            </div>
+
+            <div className="pt-2 border-t border-slate-800">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
+                Top Requested Model Hubs
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {POPULAR_MODEL_LINKS.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="px-3.5 py-2 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/30 text-blue-100 hover:text-white text-xs font-semibold transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* Server-Rendered Automotive Buying & Fitment Guides (Strong Internal Linking) */}
         <section className="bg-white py-14 px-4 sm:px-6 lg:px-8 border-t border-slate-200">
