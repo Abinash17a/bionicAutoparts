@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Shield, Truck, CheckCircle2, Send } from "lucide-react";
 import { toast } from "react-toastify";
 import { getStoredAttribution } from "@/lib/attribution/clientAttribution";
+import { setGoogleAdsEnhancedUserData } from "@/lib/attribution/googleAdsConversion";
 
 interface VehicleQuoteBoxProps {
   vehicleDetails?: {
@@ -105,6 +106,7 @@ export default function VehicleQuoteBox({ vehicleDetails, compact = false }: Veh
       });
 
       if (response.ok) {
+        setGoogleAdsEnhancedUserData({ email, phone: contact, name, zipCode });
         toast.success("Quote request received! Our parts team is checking live interchange.");
         router.push("/confirmation");
       } else {

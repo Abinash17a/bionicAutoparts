@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { getStoredAttribution } from "@/lib/attribution/clientAttribution";
+import { setGoogleAdsEnhancedUserData } from "@/lib/attribution/googleAdsConversion";
 
 interface PartOrderModalProps {
   item: {
@@ -81,6 +82,7 @@ export default function PartOrderModal({ item }: PartOrderModalProps) {
       });
 
       if (response.ok) {
+        setGoogleAdsEnhancedUserData({ email, phone: contact, name, zipCode });
         toast.success("Order reservation received! Sending your VIN-verified invoice shortly.");
         setOpen(false);
         router.push("/confirmation");
