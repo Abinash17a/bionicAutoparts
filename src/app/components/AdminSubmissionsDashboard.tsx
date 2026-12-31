@@ -320,6 +320,40 @@ export default function AdminSubmissionsDashboard({
     }
   };
 
+  const handlePartInfoSave = async (
+    submissionId: string,
+    newPartInfo: string
+  ): Promise<boolean> => {
+    const trimmed = newPartInfo.trim();
+    if (!trimmed) {
+      toast.error('Part information cannot be empty');
+      return false;
+    }
+    try {
+      const headers = await getAuthHeaders(true);
+      const response = await fetch(updateStatusUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ id: submissionId, searchedPartFormatted: trimmed }),
+      });
+      if (response.ok) {
+        setUserData((prev) =>
+          prev.map((s: any) =>
+            s.id === submissionId ? { ...s, searchedPartFormatted: trimmed } : s
+          )
+        );
+        toast.success('Part information updated!');
+        return true;
+      }
+      const errData = await response.json().catch(() => ({}));
+      toast.error(errData.error || 'Failed to update part information');
+      return false;
+    } catch (err: any) {
+      toast.error(err?.message || 'Error updating part information');
+      return false;
+    }
+  };
+
   const handleDeleteIds = async (ids: string[]) => {
     if (ids.length === 0) return;
     const confirmed = window.confirm(
@@ -991,6 +1025,7 @@ export default function AdminSubmissionsDashboard({
                         selected={selectedIds.has(submission.id)}
                         onToggleSelect={() => toggleSelect(submission.id)}
                         onDelete={() => handleDeleteIds([submission.id])}
+                        onPartInfoSave={(newVal) => handlePartInfoSave(submission.id, newVal)}
                       />
                     </li>
                   ))}
