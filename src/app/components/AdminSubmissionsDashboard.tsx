@@ -12,6 +12,47 @@ interface AdminSubmissionsDashboardProps {
   title?: string;
 }
 
+const GADS_CONV_NAME_KEY = 'zen_gads_conversion_name';
+
+function formatGoogleAdsTimestamp(rawDate: any, addSeconds = 0): string {
+  let ms: number;
+  if (rawDate?.seconds) {
+    ms = Number(rawDate.seconds) * 1000;
+  } else if (typeof rawDate === 'string' && rawDate) {
+    const parsed = Date.parse(rawDate);
+    ms = Number.isNaN(parsed) ? Date.now() : parsed;
+  } else {
+    ms = Date.now();
+  }
+  const date = new Date(ms + addSeconds * 1000);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).formatToParts(date);
+
+  const map: Record<string, string> = {};
+  for (const p of parts) {
+    map[p.type] = p.value;
+  }
+  const hour = map.hour === '24' ? '00' : map.hour;
+  return `${map.year}-${map.month}-${map.day} ${hour}:${map.minute}:${map.second}`;
+}
+
+function escapeCsvCell(value: string | number | null | undefined): string {
+  if (value === null || value === undefined) return '';
+  const str = String(value);
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
 export default function AdminSubmissionsDashboard({
   collection,
   title = 'Admin Dashboard',
@@ -23,6 +64,8 @@ export default function AdminSubmissionsDashboard({
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+  const [conversionName, setConversionName] = useState('Qualified lead');
+  const [exportScope, setExportScope] = useState<'approved' | 'all'>('approved');
 
   const logoutTimerRef = useRef<NodeJS.Timeout | null>(null);
   const fetchIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -87,6 +130,10 @@ export default function AdminSubmissionsDashboard({
 
   useEffect(() => {
     setIsMounted(true);
+    const savedConvName = localStorage.getItem(GADS_CONV_NAME_KEY);
+    if (savedConvName) {
+      setConversionName(savedConvName);
+    }
     const loggedInUser = localStorage.getItem('isLoggedIn');
     if (loggedInUser === 'true') {
       setIsLoggedIn(true);
@@ -147,6 +194,81 @@ export default function AdminSubmissionsDashboard({
     } catch {
       toast.error('Error updating status');
     }
+  };
+
+  const handleSaleValueSave = async (submissionId: string, saleValue: number | null) => {
+    try {
+      const response = await fetch(updateStatusUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: submissionId, saleValue }),
+      });
+      if (response.ok) {
+        setUserData((prev) =>
+          prev.map((s: any) => (s.id === submissionId ? { ...s, saleValue } : s))
+        );
+        toast.success(saleValue != null ? `Sale value saved ($${saleValue})` : 'Sale value cleared');
+      } else {
+        toast.error('Failed to save sale value');
+      }
+    } catch {
+      toast.error('Error saving sale value');
+    }
+  };
+
+  const gclidLeads = userData.filter((s: any) => Boolean(s.gclid || s.attribution?.gclid));
+  const approvedGclidLeads = gclidLeads.filter((s: any) => s.status === 'Approved');
+
+  const handleExportGoogleAdsCsv = () => {
+    const targetLeads = exportScope === 'approved' ? approvedGclidLeads : gclidLeads;
+    if (targetLeads.length === 0) {
+      toast.info(
+        exportScope === 'approved'
+          ? 'No Approved leads with a GCLID yet. Mark a Google Ads lead as Approved (or switch scope to All with GCLID).'
+          : 'No leads with a GCLID recorded yet.'
+      );
+      return;
+    }
+
+    const nameToUse = conversionName.trim() || 'Qualified lead';
+    localStorage.setItem(GADS_CONV_NAME_KEY, nameToUse);
+
+    const lines: string[] = [
+      'Parameters:TimeZone=America/New_York',
+      'Google Click ID,Conversion Name,Conversion Time,Conversion Value,Conversion Currency',
+    ];
+
+    for (const s of targetLeads) {
+      const gclid = s.gclid || s.attribution?.gclid || '';
+      const convTime = s.convertedAt
+        ? formatGoogleAdsTimestamp(s.convertedAt, 0)
+        : formatGoogleAdsTimestamp(s.createdAt, 60);
+      const hasValue = s.saleValue != null && Number(s.saleValue) > 0;
+      const convValue = hasValue ? Number(s.saleValue).toFixed(2) : '';
+      const convCurrency = hasValue ? 'USD' : '';
+      lines.push(
+        [
+          escapeCsvCell(gclid),
+          escapeCsvCell(nameToUse),
+          escapeCsvCell(convTime),
+          escapeCsvCell(convValue),
+          escapeCsvCell(convCurrency),
+        ].join(',')
+      );
+    }
+
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const today = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.setAttribute('download', `google-ads-offline-conversions-${today}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    toast.success(`Exported ${targetLeads.length} conversion(s) for Google Ads upload!`);
   };
 
   const handleImageUpload = async (
@@ -246,7 +368,63 @@ export default function AdminSubmissionsDashboard({
         </div>
       ) : (
         <>
-          <h2 className="text-3xl font-bold mb-8 text-center text-gray-800">{title}</h2>
+          <h2 className="text-3xl font-bold mb-6 text-center text-gray-800">{title}</h2>
+
+          {/* Google Ads Offline Conversions Export Toolbar */}
+          <div className="mb-8 bg-blue-50/80 border border-blue-200 rounded-xl p-4 sm:p-5 shadow-sm">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-blue-950">
+                  Google Ads Offline Conversions Export
+                </h3>
+                <p className="text-xs text-blue-900/80">
+                  <strong>{gclidLeads.length}</strong> lead(s) with GCLID •{' '}
+                  <strong>{approvedGclidLeads.length}</strong> Approved
+                </p>
+                <p className="text-[11px] text-blue-800/80">
+                  Upload in Google Ads → Goals → Conversions → Uploads (use exact Conversion Name).
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-end gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-blue-950 mb-1">
+                    Conversion Name
+                  </label>
+                  <input
+                    type="text"
+                    value={conversionName}
+                    onChange={(e) => {
+                      setConversionName(e.target.value);
+                      localStorage.setItem(GADS_CONV_NAME_KEY, e.target.value);
+                    }}
+                    placeholder="Qualified lead"
+                    className="px-3 py-2 text-xs border border-blue-200 rounded-lg bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 w-44"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-blue-950 mb-1">
+                    Scope
+                  </label>
+                  <select
+                    value={exportScope}
+                    onChange={(e) => setExportScope(e.target.value as 'approved' | 'all')}
+                    className="px-3 py-2 text-xs border border-blue-200 rounded-lg bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="approved">Approved with GCLID</option>
+                    <option value="all">All with GCLID</option>
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleExportGoogleAdsCsv}
+                  className="px-4 py-2 text-xs font-bold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow transition-colors"
+                >
+                  Download Google Ads CSV
+                </button>
+              </div>
+            </div>
+          </div>
 
           {loading ? (
             <div className="flex justify-center items-center h-40">
@@ -280,6 +458,8 @@ export default function AdminSubmissionsDashboard({
                         utmCampaign={submission.utm_campaign || submission.attribution?.utm_campaign}
                         utmTerm={submission.utm_term || submission.attribution?.utm_term}
                         landingPage={submission.attribution?.landingPage}
+                        saleValue={submission.saleValue}
+                        onSaleValueSave={(val) => handleSaleValueSave(submission.id, val)}
                       />
                     </li>
                   ))}

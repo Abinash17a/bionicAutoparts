@@ -37,6 +37,8 @@ interface SubmissionCardProps {
   utmCampaign?: string
   utmTerm?: string
   landingPage?: string
+  saleValue?: number | null
+  onSaleValueSave?: (value: number | null) => void
 }
 
 type CardProps = SubmissionCardProps
@@ -86,9 +88,16 @@ const SubmissionCard: React.FC<CardProps> = (props) => {
     utmCampaign,
     utmTerm,
     landingPage,
+    saleValue,
+    onSaleValueSave,
   } = props
 
   const [copiedGclid, setCopiedGclid] = useState(false)
+  const [saleInput, setSaleInput] = useState(saleValue != null ? String(saleValue) : "")
+
+  useEffect(() => {
+    setSaleInput(saleValue != null ? String(saleValue) : "")
+  }, [saleValue])
 
   const getChannelBadgeStyle = (ch?: string) => {
     const c = (ch || "").toLowerCase()
@@ -326,6 +335,42 @@ const SubmissionCard: React.FC<CardProps> = (props) => {
               <option value="Rejected">🔴 Rejected</option>
             </select>
           </div>
+
+          {onSaleValueSave && (
+            <div>
+              <label className="text-xs font-medium text-gray-600 block mb-1">
+                Sale Value (USD) — for Google Ads Offline Conversions
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={saleInput}
+                  onChange={(e) => setSaleInput(e.target.value)}
+                  placeholder="e.g. 1850"
+                  className="flex-1 px-2.5 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const trimmed = saleInput.trim()
+                    if (!trimmed) {
+                      onSaleValueSave(null)
+                      return
+                    }
+                    const parsed = Number(trimmed)
+                    if (!Number.isNaN(parsed) && parsed >= 0) {
+                      onSaleValueSave(parsed)
+                    }
+                  }}
+                  className="px-3 py-1.5 text-xs font-semibold rounded-md bg-slate-800 hover:bg-slate-900 text-white transition-colors"
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Image carousel if images exist */}
           {images.length > 0 && (
