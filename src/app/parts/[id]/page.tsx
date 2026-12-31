@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Metadata } from 'next';
 import { getInventoryById, getRelatedInventoryByMake } from '@/lib/inventory/inventoryRepository';
 import VehicleQuoteBox from '../../components/VehicleQuoteBox';
+import PartOrderModal from '../../components/PartOrderModal';
 import {
   ShieldCheck,
   Truck,
@@ -325,17 +326,34 @@ export default async function PartDetailPage({ params }: PartDetailPageProps) {
                 </p>
               </div>
 
-              {/* Instant Call to Order */}
+              {/* Instant Online Reservation & Call to Order */}
               <div className="space-y-3 mb-6">
+                <PartOrderModal
+                  item={{
+                    id: item.id,
+                    year: item.year,
+                    make: item.make,
+                    model: item.model,
+                    partName: item.partName,
+                    priceFormatted: item.priceFormatted,
+                    price: item.price,
+                    warranty: item.warranty,
+                    shipping: item.shipping,
+                    availability: item.availability,
+                  }}
+                />
                 <a
                   href="tel:+16173187948"
-                  className="w-full inline-flex items-center justify-center py-4 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-base shadow-lg hover:shadow-xl transition-all"
+                  className="w-full inline-flex items-center justify-center py-3.5 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md hover:shadow-lg transition-all"
                 >
-                  <Phone className="w-5 h-5 mr-2" />
-                  Call to Order: (617) 318-7948
+                  <Phone className="w-4 h-4 mr-2" />
+                  Or Call to Order: (617) 318-7948
                 </a>
                 <p className="text-center text-xs text-slate-500">
-                  Mention Stock ID <strong className="font-mono text-slate-800">{item.id}</strong> for instant reservation.
+                  Mention Stock ID <strong className="font-mono text-slate-800">{item.id}</strong> •{" "}
+                  <Link href="/refunds" className="text-blue-600 hover:underline">
+                    30-Day Returns &amp; 6-Month Warranty
+                  </Link>
                 </p>
               </div>
 
