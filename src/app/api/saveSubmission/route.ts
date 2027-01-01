@@ -8,16 +8,7 @@ import {
   formatAttributionSummary,
   sanitizeAttributionPayload,
 } from '@/lib/attribution/clientAttribution';
-
-function generateCustomId(length = 6) {
-  const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let result = '';
-  const charactersLength = characters.length;
-  for (let i = 0; i < length; i++) {
-    result += characters.charAt(Math.floor(Math.random() * charactersLength));
-  }
-  return result;
-}
+import { generateOrderId } from '@/lib/submissions/orderId';
 
 async function getRandomCollection(): Promise<string> {
   // All leads now route exclusively to 'submissions' (/zen)
@@ -148,7 +139,7 @@ export async function POST(req: NextRequest) {
     } else if (!submissionsV2Snapshot.empty) {
       orderId = submissionsV2Snapshot.docs[0].data().orderId;
     } else {
-      orderId = generateCustomId(6);
+      orderId = generateOrderId();
     }
 
     const targetCollection = await getRandomCollection();

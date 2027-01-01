@@ -5,15 +5,7 @@ import nodemailer from 'nodemailer';
 import { validateVinFormat } from '@/lib/nhtsa/nhtsaService';
 import { waitUntil } from '@vercel/functions';
 import { sanitizeAttributionPayload } from '@/lib/attribution/clientAttribution';
-
-function generateOrderId(length = 6): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-  let result = '';
-  for (let i = 0; i < length; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
-}
+import { generateOrderId } from '@/lib/submissions/orderId';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

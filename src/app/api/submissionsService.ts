@@ -25,10 +25,14 @@ export async function handleGetSubmissions(collectionName: SubmissionsCollection
 
     const submissionsRef = collection(db, collectionName);
 
-    // Preserve exact orderId lookup used by /checkout
+    // Preserve exact orderId lookup used by /checkout, with uppercase fallback for new A12345 IDs
     if (orderId) {
-      const q = query(submissionsRef, where('orderId', '==', orderId));
-      const querySnapshot = await getDocs(q);
+      let querySnapshot = await getDocs(query(submissionsRef, where('orderId', '==', orderId)));
+      if (querySnapshot.empty && orderId.toUpperCase() !== orderId) {
+        querySnapshot = await getDocs(
+          query(submissionsRef, where('orderId', '==', orderId.toUpperCase()))
+        );
+      }
       const submissions = querySnapshot.docs.map((d) => ({
         id: d.id,
         ...d.data(),

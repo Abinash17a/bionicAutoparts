@@ -8,15 +8,7 @@ import {
   formatAttributionSummary,
   sanitizeAttributionPayload,
 } from '@/lib/attribution/clientAttribution';
-
-function generateCustomId(length = 6): string {
-  const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let result = '';
-  for (let i = 0; i < length; i++) {
-    result += characters.charAt(Math.floor(Math.random() * characters.length));
-  }
-  return result;
-}
+import { generateOrderId } from '@/lib/submissions/orderId';
 
 let emailTransporter: nodemailer.Transporter | null = null;
 function getEmailTransporter(): nodemailer.Transporter | null {
@@ -134,7 +126,7 @@ export async function POST(request: NextRequest) {
     ].filter(Boolean);
     const searchedPartFormatted = summaryParts.join(' | ');
 
-    let orderId = generateCustomId(6);
+    let orderId = generateOrderId();
     if (cleanContact !== 'Not provided') {
       const [submissionsSnapshot, submissionsV2Snapshot] = await Promise.all([
         getDocs(query(collection(db, 'submissions'), where('contact', '==', cleanContact))),

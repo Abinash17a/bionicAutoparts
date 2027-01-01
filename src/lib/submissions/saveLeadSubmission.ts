@@ -11,15 +11,7 @@ import {
   LeadAttribution,
   formatAttributionSummary,
 } from '@/lib/attribution/clientAttribution';
-
-function generateCustomId(length = 6): string {
-  const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let result = '';
-  for (let i = 0; i < length; i++) {
-    result += characters.charAt(Math.floor(Math.random() * characters.length));
-  }
-  return result;
-}
+import { generateOrderId } from './orderId';
 
 async function getNextTargetCollection(): Promise<'submissions' | 'submissionsv2'> {
   // All leads now route exclusively to 'submissions' (/zen)
@@ -67,11 +59,11 @@ export async function saveChatbotLeadToSubmissions(
 
   let orderId: string;
   if (!submissionsSnapshot.empty) {
-    orderId = submissionsSnapshot.docs[0].data().orderId || generateCustomId(6);
+    orderId = submissionsSnapshot.docs[0].data().orderId || generateOrderId();
   } else if (!submissionsV2Snapshot.empty) {
-    orderId = submissionsV2Snapshot.docs[0].data().orderId || generateCustomId(6);
+    orderId = submissionsV2Snapshot.docs[0].data().orderId || generateOrderId();
   } else {
-    orderId = generateCustomId(6);
+    orderId = generateOrderId();
   }
 
   const targetCollection = await getNextTargetCollection();
