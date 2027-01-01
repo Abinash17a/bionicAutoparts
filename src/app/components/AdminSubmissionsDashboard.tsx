@@ -5,7 +5,7 @@ import { signInWithEmailAndPassword, onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { RefreshCw, Trash2, Download, Search, Calendar } from 'lucide-react';
+import { RefreshCw, Trash2, Download, Search, Calendar, Copy, Eye, EyeOff, Link2 } from 'lucide-react';
 import Card from './Ui/Card';
 
 interface AdminSubmissionsDashboardProps {
@@ -112,6 +112,15 @@ export default function AdminSubmissionsDashboard({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [conversionName, setConversionName] = useState('Import Qualified Leads');
   const [exportScope, setExportScope] = useState<'approved' | 'all'>('approved');
+  const [showAutoSync, setShowAutoSync] = useState(false);
+  const [autoSyncLoading, setAutoSyncLoading] = useState(false);
+  const [showFeedPassword, setShowFeedPassword] = useState(false);
+  const [feedConfig, setFeedConfig] = useState<{
+    configured: boolean;
+    feedUrl: string;
+    username: string;
+    password: string;
+  } | null>(null);
 
   const logoutTimerRef = useRef<NodeJS.Timeout | null>(null);
   const latestQueryRef = useRef<{ startDate: string; endDate: string; limit: number }>({
@@ -140,6 +149,9 @@ export default function AdminSubmissionsDashboard({
         setIsLoggedIn(false);
         setUserData([]);
         setSelectedIds(new Set());
+        setFeedConfig(null);
+        setShowAutoSync(false);
+        setShowFeedPassword(false);
         localStorage.removeItem('isLoggedIn');
         clearTimers();
       })
@@ -613,6 +625,56 @@ export default function AdminSubmissionsDashboard({
     toast.success(`Exported ${targetLeads.length} conversion(s) for Google Ads upload!`);
   };
 
+  const handleToggleAutoSync = async () => {
+    const nextOpen = !showAutoSync;
+    setShowAutoSync(nextOpen);
+    if (nextOpen && !feedConfig) {
+      setAutoSyncLoading(true);
+      try {
+        const headers = await getAuthHeaders(false);
+        const res = await fetch('/api/zen/ads-feed-config', { headers });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          toast.error(data.error || 'Failed to load auto-sync credentials');
+          return;
+        }
+        setFeedConfig({
+          configured: Boolean(data.configured),
+          feedUrl: String(
+            data.feedUrl || 'https://usausedautopart.com/api/feeds/google-ads-conversions.csv'
+          ),
+          username: String(data.username || 'googleads'),
+          password: String(data.password || ''),
+        });
+      } catch (err: any) {
+        toast.error(err?.message || 'Error loading auto-sync credentials');
+      } finally {
+        setAutoSyncLoading(false);
+      }
+    }
+  };
+
+  const copyToClipboard = async (label: string, value: string) => {
+    if (!value) {
+      toast.error(`${label} is not available`);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${label} copied!`);
+    } catch {
+      toast.error(`Could not copy ${label}`);
+    }
+  };
+
+  const baseFeedUrl =
+    feedConfig?.feedUrl || 'https://usausedautopart.com/api/feeds/google-ads-conversions.csv';
+  const trimmedConvName = conversionName.trim();
+  const scheduledFeedUrl =
+    trimmedConvName && trimmedConvName !== 'Import Qualified Leads'
+      ? `${baseFeedUrl}?conversionName=${encodeURIComponent(trimmedConvName)}`
+      : baseFeedUrl;
+
   const handleImageUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
     submissionId: string
@@ -987,8 +1049,111 @@ export default function AdminSubmissionsDashboard({
                 >
                   Download Google Ads CSV
                 </button>
+                <button
+                  type="button"
+                  onClick={handleToggleAutoSync}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg border border-blue-300 bg-white hover:bg-blue-100 text-blue-900 shadow-sm transition-colors"
+                >
+                  <Link2 className="h-3.5 w-3.5" />
+                  Auto-Sync Setup (HTTPS)
+                </button>
               </div>
             </div>
+
+            {showAutoSync && (
+              <div className="mt-4 pt-4 border-t border-blue-200">
+                <div className="bg-white border border-blue-200 rounded-lg p-4 space-y-3">
+                  <div className="space-y-0.5">
+                    <h4 className="text-xs font-bold text-slate-900">
+                      Automatic Daily Sync (Scheduled HTTPS Upload)
+                    </h4>
+                    <p className="text-[11px] text-slate-600">
+                      In Google Ads go to{' '}
+                      <strong>
+                        Goals → Conversions → Uploads → Schedules → + → Source: HTTPS → Frequency:
+                        Every 24 hours
+                      </strong>{' '}
+                      and paste these values:
+                    </p>
+                  </div>
+
+                  {autoSyncLoading ? (
+                    <p className="text-xs text-slate-500">Loading credentials…</p>
+                  ) : feedConfig && !feedConfig.configured ? (
+                    <p className="text-xs text-red-600 font-medium">
+                      GOOGLE_ADS_OFFLINE_FEED_SECRET is not configured on the server yet.
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-2.5 text-xs">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                        <span className="w-28 shrink-0 font-semibold text-slate-700">
+                          HTTPS URL
+                        </span>
+                        <code className="flex-1 px-2.5 py-1.5 rounded bg-slate-100 border border-slate-200 text-slate-900 break-all">
+                          {scheduledFeedUrl}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard('HTTPS URL', scheduledFeedUrl)}
+                          className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-900 text-white font-semibold shrink-0"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          Copy
+                        </button>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                        <span className="w-28 shrink-0 font-semibold text-slate-700">Username</span>
+                        <code className="flex-1 px-2.5 py-1.5 rounded bg-slate-100 border border-slate-200 text-slate-900">
+                          {feedConfig?.username || 'googleads'}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyToClipboard('Username', feedConfig?.username || 'googleads')
+                          }
+                          className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-900 text-white font-semibold shrink-0"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          Copy
+                        </button>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                        <span className="w-28 shrink-0 font-semibold text-slate-700">Password</span>
+                        <code className="flex-1 px-2.5 py-1.5 rounded bg-slate-100 border border-slate-200 text-slate-900 break-all">
+                          {showFeedPassword
+                            ? feedConfig?.password || ''
+                            : '••••••••••••••••••••••••••••••••'}
+                        </code>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setShowFeedPassword((v) => !v)}
+                            className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold"
+                            aria-label={showFeedPassword ? 'Hide password' : 'Show password'}
+                          >
+                            {showFeedPassword ? (
+                              <EyeOff className="h-3.5 w-3.5" />
+                            ) : (
+                              <Eye className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => copyToClipboard('Password', feedConfig?.password || '')}
+                            className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-900 text-white font-semibold"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                            Copy
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {loading ? (
