@@ -1,27 +1,116 @@
-'use client'
+'use client';
 
-import React, { useState, ChangeEvent, FormEvent, useEffect } from 'react'
-import { useRouter } from 'next/navigation'
-import { toast, ToastContainer } from 'react-toastify'
-import 'react-toastify/dist/ReactToastify.css'
-import { db } from '../lib/firebase'
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore'
-import { Carousel } from '../components/Carousel'
+import React, { useState, ChangeEvent, FormEvent, useEffect, useCallback, useMemo } from 'react';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import { toast, ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import { Lock, ShieldCheck, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
+import { db } from '../lib/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { Carousel } from '../components/Carousel';
 
 interface FormData {
-  orderId: string
-  amount: string
-  firstName: string
-  lastName: string
-  cardNumber: string
-  cvv: string
-  expiryDate: string
-  zipCode: string
-  securityCode?: string
+  orderId: string;
+  amount: string;
+  firstName: string;
+  lastName: string;
+  cardNumber: string;
+  cvv: string;
+  expiryDate: string;
+  zipCode: string;
+  securityCode?: string;
+}
+
+type CardBrand = 'visa' | 'mastercard' | 'amex' | 'discover' | 'unknown';
+type OrderLookupState = 'idle' | 'loading' | 'found' | 'not_found';
+
+function getCardType(cardNumber: string): CardBrand {
+  const digits = cardNumber.replace(/\D/g, '');
+  if (!digits) return 'unknown';
+  if (digits[0] === '4') return 'visa';
+  if (digits[0] === '5' || digits[0] === '2') return 'mastercard';
+  if (digits[0] === '3') return 'amex';
+  if (digits[0] === '6') return 'discover';
+  return 'unknown';
+}
+
+function CardBrandBadges({ activeBrand }: { activeBrand: CardBrand }) {
+  const badgeClass = (brand: CardBrand) =>
+    `inline-flex items-center justify-center h-6 rounded border transition-all ${
+      activeBrand === 'unknown' || activeBrand === brand
+        ? 'opacity-100'
+        : 'opacity-30 grayscale'
+    } ${
+      activeBrand === brand
+        ? 'ring-2 ring-slate-900 border-slate-900'
+        : 'border-slate-200'
+    }`;
+
+  return (
+    <div className="flex items-center gap-1.5" aria-label="Accepted cards">
+      <span className={`${badgeClass('visa')} px-1.5 bg-white`}>
+        <svg className="w-7 h-3.5" viewBox="0 0 40 14" fill="none" aria-label="Visa">
+          <text
+            x="2"
+            y="11.5"
+            fontFamily="Arial, sans-serif"
+            fontWeight="800"
+            fontStyle="italic"
+            fontSize="12"
+            fill="#1A1F71"
+          >
+            VISA
+          </text>
+        </svg>
+      </span>
+      <span className={`${badgeClass('mastercard')} px-1.5 bg-white`}>
+        <svg className="w-6 h-4" viewBox="0 0 28 18" fill="none" aria-label="Mastercard">
+          <circle cx="11" cy="9" r="6.5" fill="#EB001B" />
+          <circle cx="17" cy="9" r="6.5" fill="#F79E1B" fillOpacity="0.9" />
+        </svg>
+      </span>
+      <span
+        className={`inline-flex items-center justify-center h-6 px-1.5 rounded bg-[#006FCF] transition-all ${
+          activeBrand === 'unknown' || activeBrand === 'amex'
+            ? 'opacity-100'
+            : 'opacity-30 grayscale'
+        } ${activeBrand === 'amex' ? 'ring-2 ring-slate-900' : ''}`}
+      >
+        <svg className="w-7 h-3.5" viewBox="0 0 38 14" fill="none" aria-label="American Express">
+          <text
+            x="2"
+            y="11"
+            fontFamily="Arial, sans-serif"
+            fontWeight="800"
+            fontSize="9.5"
+            fill="#FFFFFF"
+          >
+            AMEX
+          </text>
+        </svg>
+      </span>
+      <span className={`${badgeClass('discover')} px-1.5 bg-white`}>
+        <svg className="w-10 h-3.5" viewBox="0 0 54 14" fill="none" aria-label="Discover">
+          <text
+            x="1"
+            y="10.5"
+            fontFamily="Arial, sans-serif"
+            fontWeight="700"
+            fontSize="8.5"
+            fill="#111827"
+          >
+            DISCOVER
+          </text>
+          <circle cx="49" cy="7" r="3" fill="#F97316" />
+        </svg>
+      </span>
+    </div>
+  );
 }
 
 export default function PaymentPage() {
-  const [isMounted, setIsMounted] = useState(false)
+  const [isMounted, setIsMounted] = useState(false);
   const [formData, setFormData] = useState<FormData>({
     orderId: '',
     amount: '',
@@ -32,417 +121,298 @@ export default function PaymentPage() {
     expiryDate: '',
     zipCode: '',
     securityCode: '',
-  })
-  const [isSubmit, setisSubmited] = useState(false);
-  const [showModal, setShowModal] = useState(false)
-
+  });
+  const [isSubmit, setIsSubmit] = useState(false);
+  const [showModal, setShowModal] = useState(false);
   const [orderData, setOrderData] = useState<any[]>([]);
+  const [orderLookupState, setOrderLookupState] = useState<OrderLookupState>('idle');
 
-  const router = useRouter()
+  const router = useRouter();
 
-  useEffect(() => {
-    setIsMounted(true)
-  }, [])
+  const lookupOrder = useCallback(async (rawId: string) => {
+    const cleanId = rawId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6);
+    if (cleanId.length !== 6) {
+      setOrderData([]);
+      setOrderLookupState('idle');
+      return;
+    }
 
-  // Enhanced autofill detection
-  useEffect(() => {
-    if (!isMounted) return;
+    setOrderLookupState('loading');
+    try {
+      const ts = Date.now();
+      const [responseSubmissions, responseSubmissionsV2] = await Promise.all([
+        fetch(`/api/getSubmissions?orderId=${encodeURIComponent(cleanId)}&timestamp=${ts}`),
+        fetch(`/api/getSubmissionsv2?orderId=${encodeURIComponent(cleanId)}&timestamp=${ts}`),
+      ]);
 
-    const detectAutofill = () => {
-      const inputs = document.querySelectorAll('input');
-      inputs.forEach(input => {
-        const name = input.getAttribute('name');
-        const value = input.value;
+      const [dataSubmissions, dataSubmissionsV2] = await Promise.all([
+        responseSubmissions.json().catch(() => ({})),
+        responseSubmissionsV2.json().catch(() => ({})),
+      ]);
 
-        if (name && value) {
-          // Check if this looks like an autofill (field has value but wasn't manually typed)
-          const isAutofilled = input.matches(':-webkit-autofill') ||
-                              input.style.backgroundColor === 'rgb(250, 255, 189)' ||
-                              input.style.backgroundColor === 'rgb(255, 255, 0)';
+      let combinedData: any[] = [];
+      if (responseSubmissions.ok && Array.isArray(dataSubmissions.submissions)) {
+        combinedData = [...combinedData, ...dataSubmissions.submissions];
+      }
+      if (responseSubmissionsV2.ok && Array.isArray(dataSubmissionsV2.submissions)) {
+        combinedData = [...combinedData, ...dataSubmissionsV2.submissions];
+      }
 
-          if (isAutofilled || (value && !formData[name as keyof FormData])) {
-            // Update form data based on field name
-            switch (name) {
-              case 'firstName':
-                if (!formData.firstName) {
-                  setFormData(prev => ({ ...prev, firstName: value }));
-                }
-                break;
-              case 'lastName':
-                if (!formData.lastName) {
-                  setFormData(prev => ({ ...prev, lastName: value }));
-                }
-                break;
-              case 'cvv':
-                if (!formData.cvv && /^\d{3,4}$/.test(value)) {
-                  setFormData(prev => ({ ...prev, cvv: value }));
-                }
-                break;
-              case 'securityCode':
-                if (!formData.securityCode && /^\d{3}$/.test(value)) {
-                  setFormData(prev => ({ ...prev, securityCode: value }));
-                }
-                break;
-              case 'zipCode':
-                if (!formData.zipCode) {
-                  setFormData(prev => ({ ...prev, zipCode: value }));
-                }
-                break;
+      if (combinedData.length > 0) {
+        combinedData.sort((a: any, b: any) => {
+          const dateA = a.createdAt?.seconds ? Number(a.createdAt.seconds) * 1000 : 0;
+          const dateB = b.createdAt?.seconds ? Number(b.createdAt.seconds) * 1000 : 0;
+          return dateB - dateA;
+        });
+
+        const groupedData = combinedData.reduce((acc: any[], item: any) => {
+          const existingEntry = acc.find((entry: any) => entry.orderId === item.orderId);
+          if (existingEntry) {
+            const existingParts = existingEntry.searchedPartFormatted || '';
+            const newPart = item.searchedPartFormatted || '';
+            if (newPart && !existingParts.includes(newPart)) {
+              existingEntry.searchedPartFormatted =
+                existingParts + (existingParts ? ' | ' : '') + newPart;
             }
+
+            const existingUrls: string[] = Array.isArray(existingEntry.partImageUrls)
+              ? [...existingEntry.partImageUrls]
+              : [];
+            if (Array.isArray(item.partImageUrls)) {
+              for (const u of item.partImageUrls) {
+                if (typeof u === 'string' && u.trim() && !existingUrls.includes(u.trim())) {
+                  existingUrls.push(u.trim());
+                }
+              }
+            }
+            if (
+              typeof item.partImageUrl === 'string' &&
+              item.partImageUrl.trim() &&
+              !existingUrls.includes(item.partImageUrl.trim())
+            ) {
+              existingUrls.push(item.partImageUrl.trim());
+            }
+            existingEntry.partImageUrls = existingUrls;
+
+            const existingDate = existingEntry.createdAt?.seconds
+              ? Number(existingEntry.createdAt.seconds) * 1000
+              : 0;
+            const newDate = item.createdAt?.seconds
+              ? Number(item.createdAt.seconds) * 1000
+              : 0;
+            if (newDate > existingDate) {
+              existingEntry.createdAt = item.createdAt;
+            }
+          } else {
+            acc.push({ ...item });
           }
-        }
-      });
-    };
+          return acc;
+        }, []);
 
-    // Run detection after a short delay to allow autofill to complete
-    const timeoutId = setTimeout(detectAutofill, 100);
+        setOrderData(groupedData);
+        setOrderLookupState('found');
+      } else {
+        setOrderData([]);
+        setOrderLookupState('not_found');
+      }
+    } catch (error) {
+      console.error('Error fetching order data:', error);
+      setOrderData([]);
+      setOrderLookupState('not_found');
+    }
+  }, []);
 
-    // Also listen for animation events that might indicate autofill
-    const observer = new MutationObserver(detectAutofill);
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['style', 'class']
+  useEffect(() => {
+    setIsMounted(true);
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlOrderId = (params.get('orderId') || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 6);
+      if (urlOrderId.length === 6) {
+        setFormData((prev) => ({ ...prev, orderId: urlOrderId }));
+        lookupOrder(urlOrderId);
+      }
+    } catch {
+      // Ignore malformed URL query strings
+    }
+  }, [lookupOrder]);
+
+  const uploadedPhotos = useMemo(() => {
+    if (!orderData || orderData.length === 0) return [];
+    const first = orderData[0];
+    const list: string[] = [];
+    if (Array.isArray(first.partImageUrls)) {
+      for (const u of first.partImageUrls) {
+        if (typeof u === 'string' && u.trim()) list.push(u.trim());
+      }
+    }
+    if (typeof first.partImageUrl === 'string' && first.partImageUrl.trim()) {
+      list.push(first.partImageUrl.trim());
+    }
+    return Array.from(new Set(list));
+  }, [orderData]);
+
+  const activeBrand = useMemo(() => getCardType(formData.cardNumber), [formData.cardNumber]);
+
+  const formattedAmount = useMemo(() => {
+    const parsed = parseFloat(formData.amount);
+    if (!Number.isFinite(parsed) || parsed <= 0) return '';
+    return parsed.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     });
-
-    return () => {
-      clearTimeout(timeoutId);
-      observer.disconnect();
-    };
-  }, [isMounted, formData]);
+  }, [formData.amount]);
 
   if (!isMounted) return null;
 
-  const handleChange = async (e: ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
 
     if (name === 'expiryDate') {
-      // Format expiry date as MM/YY
-      const formattedValue = value.replace(/\D/g, '');
-      let newValue = formattedValue;
-
-      if (formattedValue.length > 2) {
-        newValue = `${formattedValue.slice(0, 2)}/${formattedValue.slice(2, 4)}`;
-      }
-      setFormData((prevData) => ({ ...prevData, [name]: newValue }));
-    } else if (name === 'cardNumber') {
-      // Format card number with spaces after every 4 digits
-      const formattedValue = value.replace(/\D/g, '').replace(/(.{4})(?=.)/g, '$1 ');
-      setFormData((prevData) => ({ ...prevData, [name]: formattedValue }));
-
-      // Check if this looks like an autofill (complete card number)
-      if (formattedValue.replace(/\s/g, '').length >= 13) {
-        // Wait a bit for other autofill fields to populate
-        setTimeout(() => {
-          const firstNameInput = document.querySelector('input[name="firstName"]') as HTMLInputElement;
-          const lastNameInput = document.querySelector('input[name="lastName"]') as HTMLInputElement;
-          const cvvInput = document.querySelector('input[name="cvv"]') as HTMLInputElement;
-          const securityCodeInput = document.querySelector('input[name="securityCode"]') as HTMLInputElement;
-          const expiryMonthInput = document.querySelector('input[autocomplete="cc-exp-month"]') as HTMLInputElement;
-          const expiryYearInput = document.querySelector('input[autocomplete="cc-exp-year"]') as HTMLInputElement;
-
-          // Update first name and last name if they're empty
-          if (firstNameInput && lastNameInput && (!formData.firstName || !formData.lastName)) {
-            const firstName = firstNameInput.value;
-            const lastName = lastNameInput.value;
-
-            if (firstName && lastName) {
-              setFormData(prev => ({
-                ...prev,
-                firstName,
-                lastName
-              }));
-            }
-          }
-
-          // Update CVV if it's empty
-          if (cvvInput && !formData.cvv) {
-            const cvv = cvvInput.value;
-            if (cvv && /^\d{3,4}$/.test(cvv)) {
-              setFormData(prev => ({
-                ...prev,
-                cvv
-              }));
-            }
-          }
-
-          // Update security code for Amex if it's empty
-          if (securityCodeInput && !formData.securityCode && getCardType(formattedValue) === 'amex') {
-            const securityCode = securityCodeInput.value;
-            if (securityCode && /^\d{3}$/.test(securityCode)) {
-              setFormData(prev => ({
-                ...prev,
-                securityCode
-              }));
-            }
-          }
-
-          // Update expiry date if it's empty
-          if (expiryMonthInput && expiryYearInput && !formData.expiryDate) {
-            const month = expiryMonthInput.value;
-            const year = expiryYearInput.value;
-
-            if (month && year && /^\d{2}$/.test(month) && /^\d{2}$/.test(year)) {
-              setFormData(prev => ({
-                ...prev,
-                expiryDate: `${month}/${year}`
-              }));
-            }
-          }
-        }, 200);
-      }
-    } else if (name === 'orderId') {
-      // Format order ID to be alphanumeric only
-      const formattedValue = value.replace(/[^a-zA-Z0-9]/g, '');
-      setFormData((prevData) => ({ ...prevData, [name]: formattedValue }));
-
-      if (formattedValue.length === 6) {
-        // Fetch data when orderId is exactly 6 characters
-        try {
-          // Fetch data from both collections in parallel
-          const [responseSubmissions, responseSubmissionsV2] = await Promise.all([
-            fetch(`/api/getSubmissions?orderId=${formattedValue}&timestamp=${Date.now()}`),
-            fetch(`/api/getSubmissionsv2?orderId=${formattedValue}&timestamp=${Date.now()}`),
-          ]);
-
-          // Parse responses in parallel
-          const [dataSubmissions, dataSubmissionsV2] = await Promise.all([
-            responseSubmissions.json(),
-            responseSubmissionsV2.json(),
-          ]);
-
-          // Enhanced logging
-          console.log('Submissions response:', responseSubmissions.ok, dataSubmissions);
-          console.log('SubmissionsV2 response:', responseSubmissionsV2.ok, dataSubmissionsV2);
-
-          // Combine data from both collections (even if one fails)
-          let combinedData: any[] = [];
-
-          if (responseSubmissions.ok && dataSubmissions.submissions) {
-            console.log('Adding submissions data:', dataSubmissions.submissions.length, 'entries');
-            combinedData = [...combinedData, ...dataSubmissions.submissions];
-          }
-
-          if (responseSubmissionsV2.ok && dataSubmissionsV2.submissions) {
-            console.log('Adding submissionsv2 data:', dataSubmissionsV2.submissions.length, 'entries');
-            combinedData = [...combinedData, ...dataSubmissionsV2.submissions];
-          }
-
-          // Remove duplicates based on orderId - keep the most recent entry
-          if (combinedData.length > 0) {
-            // First sort by creation date (newest first)
-            combinedData.sort((a: any, b: any) => {
-              const dateA = a.createdAt?.seconds ? new Date(a.createdAt.seconds * 1000) : new Date();
-              const dateB = b.createdAt?.seconds ? new Date(b.createdAt.seconds * 1000) : new Date();
-              return dateB.getTime() - dateA.getTime();
-            });
-
-            // Group entries by orderId and combine different parts
-            const groupedData = combinedData.reduce((acc: any, item: any) => {
-              const existingEntry = acc.find((entry: any) => entry.orderId === item.orderId);
-
-              if (existingEntry) {
-                // If orderId already exists, combine the parts
-                const existingParts = existingEntry.searchedPartFormatted || '';
-                const newPart = item.searchedPartFormatted || '';
-
-                // Only add the new part if it's different from existing parts
-                if (newPart && !existingParts.includes(newPart)) {
-                  existingEntry.searchedPartFormatted = existingParts + (existingParts ? ' | ' : '') + newPart;
-                }
-
-                // Keep the most recent createdAt date
-                const existingDate = existingEntry.createdAt?.seconds ? new Date(existingEntry.createdAt.seconds * 1000) : new Date(0);
-                const newDate = item.createdAt?.seconds ? new Date(item.createdAt.seconds * 1000) : new Date(0);
-
-                if (newDate > existingDate) {
-                  existingEntry.createdAt = item.createdAt;
-                }
-              } else {
-                // If orderId doesn't exist, add new entry
-                acc.push({ ...item });
-              }
-
-              return acc;
-            }, []);
-
-            const uniqueData = groupedData;
-
-            setOrderData(uniqueData);
-            console.log(`Order data found in ${responseSubmissions.ok ? 'submissions' : ''}${responseSubmissions.ok && responseSubmissionsV2.ok ? ' and ' : ''}${responseSubmissionsV2.ok ? 'submissionsv2' : ''}:`, uniqueData);
-
-            if (combinedData.length > uniqueData.length) {
-              console.log(`Removed ${combinedData.length - uniqueData.length} duplicate entries for orderId: ${formattedValue}`);
-            }
-          } else {
-            // No data found in either collection
-            setOrderData([]);
-            console.log('No order data found in either submissions or submissionsv2 collections');
-          }
-
-          // Log any errors
-          if (!responseSubmissions.ok) {
-            console.error('Error fetching submissions:', dataSubmissions.message);
-          }
-          if (!responseSubmissionsV2.ok) {
-            console.error('Error fetching submissionsv2:', dataSubmissionsV2.message);
-          }
-        } catch (error) {
-          console.error('Error fetching data from both collections:', error);
-          setOrderData([]);
-        }
-
-      } else {
-        // Clear orderData when orderId is not exactly 6 characters
-        setOrderData([]);
-        console.log('Order ID not 6 characters, cleared orderData');
-      }
-    } else {
-      // Handle other input fields normally
-      setFormData((prevData) => ({ ...prevData, [name]: value }));
+      const digits = value.replace(/\D/g, '').slice(0, 4);
+      const formatted = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2, 4)}` : digits;
+      setFormData((prev) => ({ ...prev, expiryDate: formatted }));
+      return;
     }
+
+    if (name === 'cardNumber') {
+      const digits = value.replace(/\D/g, '').slice(0, 16);
+      const formatted = digits.replace(/(.{4})(?=.)/g, '$1 ');
+      setFormData((prev) => ({ ...prev, cardNumber: formatted }));
+      return;
+    }
+
+    if (name === 'amount') {
+      const cleaned = value.replace(/[^0-9.]/g, '');
+      const parts = cleaned.split('.');
+      const normalized =
+        parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned;
+      setFormData((prev) => ({ ...prev, amount: normalized }));
+      return;
+    }
+
+    if (name === 'cvv') {
+      const maxLen = activeBrand === 'amex' ? 4 : 3;
+      const digits = value.replace(/\D/g, '').slice(0, maxLen);
+      setFormData((prev) => ({ ...prev, cvv: digits }));
+      return;
+    }
+
+    if (name === 'securityCode') {
+      const digits = value.replace(/\D/g, '').slice(0, 3);
+      setFormData((prev) => ({ ...prev, securityCode: digits }));
+      return;
+    }
+
+    if (name === 'orderId') {
+      const formatted = value.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6);
+      setFormData((prev) => ({ ...prev, orderId: formatted }));
+      if (formatted.length === 6) {
+        lookupOrder(formatted);
+      } else {
+        setOrderData([]);
+        setOrderLookupState('idle');
+      }
+      return;
+    }
+
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
+    e.preventDefault();
 
-    // Comprehensive validation for all required fields
-    const validationErrors: string[] = []
+    const validationErrors: string[] = [];
 
-    // Check if Order ID is empty
     if (!formData.orderId || formData.orderId.trim() === '') {
-      validationErrors.push('Order ID is required.')
+      validationErrors.push('Order ID is required.');
     } else if (formData.orderId.length !== 6) {
-      validationErrors.push('Order ID must be exactly 6 characters.')
+      validationErrors.push('Order ID must be exactly 6 characters.');
     } else if (!/^[A-Za-z0-9]+$/.test(formData.orderId)) {
-      validationErrors.push('Order ID must be alphanumeric.')
+      validationErrors.push('Order ID must be alphanumeric.');
+    } else if (orderData.length === 0) {
+      validationErrors.push('Order ID not found. Please enter a valid Order ID.');
     }
 
-    // Check if Amount is empty
+    const parsedAmount = parseFloat(formData.amount);
     if (!formData.amount || formData.amount.trim() === '') {
-      validationErrors.push('Amount is required.')
-    } else if (isNaN(parseFloat(formData.amount)) || parseFloat(formData.amount) <= 0) {
-      validationErrors.push('Amount must be a valid positive number.')
+      validationErrors.push('Amount is required.');
+    } else if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      validationErrors.push('Amount must be a valid positive number.');
     }
 
-    // Check if First Name is empty
     if (!formData.firstName || formData.firstName.trim() === '') {
-      validationErrors.push('First name is required.')
+      validationErrors.push('First name is required.');
     } else if (/[^A-Za-z ]/.test(formData.firstName)) {
-      validationErrors.push('First name must only contain letters and spaces.')
+      validationErrors.push('First name must only contain letters and spaces.');
     }
 
-    // Check if Last Name is empty
     if (!formData.lastName || formData.lastName.trim() === '') {
-      validationErrors.push('Last name is required.')
+      validationErrors.push('Last name is required.');
     } else if (!/^[A-Za-z]+( [A-Za-z]+)?$/.test(formData.lastName)) {
-      validationErrors.push('Last name must only contain letters with a single space allowed.')
+      validationErrors.push('Last name must only contain letters with a single space allowed.');
     }
 
-    // Check if Card Number is empty
-    if (!formData.cardNumber || formData.cardNumber.trim() === '') {
-      validationErrors.push('Card number is required.')
-    } else if (formData.cardNumber.replace(/\s/g, '').length < 13) {
-      validationErrors.push('Card number must be at least 13 digits.')
+    const cardDigits = formData.cardNumber.replace(/\s/g, '');
+    if (!cardDigits) {
+      validationErrors.push('Card number is required.');
+    } else if (cardDigits.length < 13) {
+      validationErrors.push('Card number must be at least 13 digits.');
     }
 
-    // Check if CVV is empty
-    if (!formData.cvv || formData.cvv.trim() === '') {
-      validationErrors.push('CVV is required.')
-    } else if (!/^\d{3,4}$/.test(formData.cvv)) {
-      validationErrors.push('CVV must be 3 or 4 digits.')
-    }
-
-    // Check if Expiry Date is empty
     if (!formData.expiryDate || formData.expiryDate.trim() === '') {
-      validationErrors.push('Expiry date is required.')
+      validationErrors.push('Expiry date is required.');
     } else {
-      const [month, year] = formData.expiryDate.split('/')
+      const [month, year] = formData.expiryDate.split('/');
       if (!month || !year || month.length !== 2 || year.length !== 2) {
-        validationErrors.push('Invalid expiry date format. Please use MM/YY.')
+        validationErrors.push('Invalid expiry date format. Please use MM/YY.');
       } else {
-        const expiryMonth = parseInt(month, 10)
-        const expiryYear = parseInt(year, 10)
-        const currentDate = new Date()
+        const expiryMonth = parseInt(month, 10);
+        const expiryYear = parseInt(year, 10);
+        const now = new Date();
+        const currentYear = now.getFullYear() % 100;
+        const currentMonth = now.getMonth() + 1;
 
         if (expiryMonth < 1 || expiryMonth > 12) {
-          validationErrors.push('Invalid expiry month. Month must be between 01 and 12.')
-        }
-
-        if (expiryYear < currentDate.getFullYear() % 100) {
-          validationErrors.push('Expiry date cannot be in the past.')
-        }
-
-        if (expiryYear === currentDate.getFullYear() % 100 && expiryMonth < currentDate.getMonth() + 1) {
-          validationErrors.push('Expiry date cannot be in the past.')
+          validationErrors.push('Invalid expiry month. Month must be between 01 and 12.');
+        } else if (
+          expiryYear < currentYear ||
+          (expiryYear === currentYear && expiryMonth < currentMonth)
+        ) {
+          validationErrors.push('Expiry date cannot be in the past.');
         }
       }
     }
 
-    // Check if Zip Code is empty
-      if (!formData.zipCode || formData.zipCode.trim() === '') {
-          validationErrors.push('Zip code is required.');
-      } else if (!/^[A-Za-z0-9\s-]{3,10}$/.test(formData.zipCode)) {
-          validationErrors.push('Zip code must be alphanumeric (e.g., 123AB or A1B2C3).');
+    if (activeBrand === 'amex') {
+      if (!formData.cvv || !/^\d{3,4}$/.test(formData.cvv)) {
+        validationErrors.push('Please enter a valid CVV for American Express.');
       }
-
-
-    // Check if Order ID exists in database
-    if (formData.orderId && formData.orderId.length === 6 && orderData.length === 0) {
-      validationErrors.push('Order ID not found. Please enter a valid Order ID.')
+      if (!formData.securityCode || !/^\d{3}$/.test(formData.securityCode)) {
+        validationErrors.push('Please enter a valid 3-digit security code for American Express.');
+      }
+    } else if (!formData.cvv || !/^\d{3}$/.test(formData.cvv)) {
+      validationErrors.push('Please enter a valid 3-digit CVV.');
     }
 
-    // Validate security code for Amex cards
-    if (getCardType(formData.cardNumber) === 'amex') {
-      if (!formData.securityCode || formData.securityCode.length !== 3) {
-        toast.error('Please enter a valid 3-digit security code for American Express.', { position: 'top-center', autoClose: 3000 })
-        return
-      }
-      if (!/^\d{3}$/.test(formData.securityCode)) {
-        toast.error('Security code must be 3 digits.', { position: 'top-center', autoClose: 3000 })
-        return
-      }
-    } else {
-      // Validate CVV for non-Amex cards
-      if (!formData.cvv || formData.cvv.length !== 3) {
-        toast.error('Please enter a valid 3-digit CVV.', { position: 'top-center', autoClose: 3000 })
-        return
-      }
-      if (!/^\d{3}$/.test(formData.cvv)) {
-        toast.error('CVV must be 3 digits.', { position: 'top-center', autoClose: 3000 })
-        return
-      }
+    if (!formData.zipCode || !/^[A-Za-z0-9\s-]{3,10}$/.test(formData.zipCode.trim())) {
+      validationErrors.push('Please enter a valid billing ZIP / postal code.');
     }
 
-    // Validate card number
-    if (!formData.cardNumber || formData.cardNumber.replace(/\s/g, '').length < 13) {
-      toast.error('Please enter a valid card number.', { position: 'top-center', autoClose: 3000 })
-      return
+    if (validationErrors.length > 0) {
+      toast.error(validationErrors[0], { position: 'top-center', autoClose: 3500 });
+      return;
     }
-
-    // Validate amount
-    if (!formData.amount || parseFloat(formData.amount) <= 0) {
-      toast.error('Please enter a valid amount greater than 0.', { position: 'top-center', autoClose: 3000 })
-      return
-    }
-
-    // Validate zip code
-if (!formData.zipCode || !/^[A-Za-z0-9\s-]{3,10}$/.test(formData.zipCode)) {
-  toast.error('Please enter a valid alphanumeric zip code (e.g., 123AB or A1B2C3).', {
-    position: 'top-center',
-    autoClose: 3000
-  });
-  return;
-}
 
     try {
-      setisSubmited(true);
+      setIsSubmit(true);
       await addDoc(collection(db, 'payments'), {
         ...formData,
         createdAt: serverTimestamp(),
-      })
-      toast.success('Payment will be processed soon!', { position: 'top-center', autoClose: 3000 })
+      });
+      toast.success('Payment will be processed soon!', {
+        position: 'top-center',
+        autoClose: 3000,
+      });
 
       setFormData({
         orderId: '',
@@ -454,424 +424,475 @@ if (!formData.zipCode || !/^[A-Za-z0-9\s-]{3,10}$/.test(formData.zipCode)) {
         expiryDate: '',
         zipCode: '',
         securityCode: '',
-      })
-
-      setShowModal(true)
+      });
+      setOrderData([]);
+      setOrderLookupState('idle');
+      setShowModal(true);
     } catch (error) {
-      console.error('Error adding document: ', error)
-      toast.error('Failed to save payment details.', { position: 'top-center', autoClose: 3000 })
-    }finally {
-      setisSubmited(false); // Re-enable the button
+      console.error('Error adding document: ', error);
+      toast.error('Failed to save payment details.', {
+        position: 'top-center',
+        autoClose: 3000,
+      });
+    } finally {
+      setIsSubmit(false);
     }
-  }
+  };
 
   const handleModalClose = () => {
-    setShowModal(false)
-    router.push('/')
-  }
-
-  // Format card number for display with dots
-  const formatCardDisplay = (cardNumber: string) => {
-    if (!cardNumber) return '•••• •••• •••• ••••'
-    const digits = cardNumber.replace(/\s/g, '')
-    const formatted = digits.replace(/(.{4})/g, '$1 ').trim()
-    const parts = formatted.split(' ')
-    return parts.map((part, index) => {
-      if (index < parts.length - 1 && part.length === 4) {
-        return '••••'
-      }
-      return part.padEnd(4, '•')
-    }).join(' ')
-  }
-
-  // Get card type based on first digit
-  const getCardType = (cardNumber: string) => {
-    const firstDigit = cardNumber.replace(/\s/g, '')[0]
-    if (firstDigit === '4') return 'visa'
-    if (firstDigit === '5') return 'mastercard'
-    if (firstDigit === '3') return 'amex'
-    return 'unknown'
-  }
-
-  const CARD_BRAND_IMAGES: Record<string, { src: string; alt: string }> = {
-    visa: {
-      src: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Visa_Inc._logo.svg/2560px-Visa_Inc._logo.svg.png",
-      alt: "Visa",
-    },
-    mastercard: {
-      src: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Mastercard-logo.svg/1280px-Mastercard-logo.svg.png",
-      alt: "Mastercard",
-    },
-    amex: {
-      src: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/American_Express_logo_%282018%29.svg/1280px-American_Express_logo_%282018%29.svg.png",
-      alt: "American Express",
-    },
+    setShowModal(false);
+    router.push('/');
   };
 
-  const getCardBrandLogos = (cardNumber: string) => {
-    const brand = CARD_BRAND_IMAGES[getCardType(cardNumber)];
-    if (!brand) return null;
-    return (
-      <div className="flex items-center">
-        <div className="w-10 h-6 sm:w-12 sm:h-8 bg-white border border-gray-200 rounded flex items-center justify-center">
-          <img src={brand.src} alt={brand.alt} className="w-8 h-4 sm:w-10 sm:h-5 object-contain" />
-        </div>
-      </div>
-    );
-  };
-
-  const getOrderSummaryCardGradient = (cardNumber: string) => {
-    const brand = CARD_BRAND_IMAGES[getCardType(cardNumber)];
-    if (!brand) {
-      return (
-        <div className="w-8 h-5 sm:w-10 sm:h-6 bg-gradient-to-r from-gray-400 to-gray-600 rounded"></div>
-      );
-    }
-    return (
-      <div className="flex items-center space-x-2">
-        <div className="w-8 h-5 sm:w-10 sm:h-6 bg-white border border-gray-200 rounded flex items-center justify-center">
-          <img src={brand.src} alt={brand.alt} className="w-6 h-3 sm:w-8 sm:h-4 object-contain" />
-        </div>
-      </div>
-    );
-  };
+  const activeOrder = orderData.length > 0 ? orderData[0] : null;
+  const formattedOrderDate = activeOrder?.createdAt?.seconds
+    ? new Date(Number(activeOrder.createdAt.seconds) * 1000).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : '';
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-400 via-blue-500 to-blue-600 flex items-center justify-center p-1 sm:p-2">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-100">
-          <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
-              <span className="text-white font-bold text-sm">FP</span>
-            </div>
-            <div>
-              <div className="font-semibold text-gray-800 text-sm sm:text-base">USAUsedAutoParts</div>
-            </div>
-          </div>
-        </div>
+    <div className="py-2 sm:py-6 max-w-5xl mx-auto">
+      <div className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+        <form onSubmit={handleSubmit} autoComplete="on">
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            {/* Left Column — Order Verification, Photos & Summary */}
+            <div className="lg:col-span-7 bg-slate-50 border-b lg:border-b-0 lg:border-r border-slate-200 p-5 sm:p-8 space-y-6">
+              {/* Brand Header */}
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <Image
+                    src="/logo1.png"
+                    alt="USA Used Auto Parts"
+                    width={36}
+                    height={36}
+                    className="rounded-lg object-contain bg-white border border-slate-200 p-0.5"
+                  />
+                  <div>
+                    <div className="font-bold text-slate-900 text-sm sm:text-base leading-tight">
+                      USA Used Auto Parts
+                    </div>
+                    <div className="text-xs text-slate-500">usausedautopart.com</div>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold shrink-0">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  Secure
+                </span>
+              </div>
 
-        <div className="flex flex-col lg:flex-row">
-          {/* Left Panel - Payment Form */}
-          <div className="flex-1 p-4 sm:p-6 lg:p-8">
-            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-              <p className="text-sm text-blue-800">
-                <span className="text-red-500 font-semibold">*</span> Required fields
-              </p>
-            </div>
-            <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6" autoComplete="on">
-              {/* Order ID and Amount */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              {/* Order ID & Amount */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-2 block">Order ID <span className="text-red-500">*</span></label>
+                  <label
+                    htmlFor="orderId"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  >
+                    Order ID <span className="text-red-500">*</span>
+                  </label>
                   <div className="relative">
                     <input
+                      id="orderId"
                       type="text"
                       name="orderId"
                       value={formData.orderId}
                       onChange={handleChange}
-                      placeholder="Enter Order ID"
+                      maxLength={6}
+                      placeholder="6-char Order ID"
                       autoComplete="off"
-                      className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base sm:text-lg"
+                      className={`w-full px-3.5 py-2.5 pr-24 text-sm font-mono font-semibold bg-white border rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 ${
+                        orderLookupState === 'found'
+                          ? 'border-emerald-400'
+                          : orderLookupState === 'not_found'
+                          ? 'border-amber-400'
+                          : 'border-slate-300'
+                      }`}
                     />
-                    <div className="absolute right-3 top-2 sm:top-3">
-                      <svg className="w-5 h-5 sm:w-6 sm:h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                      </svg>
+                    {orderLookupState === 'loading' && (
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        Checking
+                      </span>
+                    )}
+                    {orderLookupState === 'found' && (
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        Found
+                      </span>
+                    )}
+                    {orderLookupState === 'not_found' && (
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
+                        <AlertCircle className="w-3.5 h-3.5" />
+                        Not found
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="amount"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  >
+                    Amount (USD) <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-sm font-semibold">
+                      $
+                    </span>
+                    <input
+                      id="amount"
+                      type="text"
+                      name="amount"
+                      value={formData.amount}
+                      onChange={handleChange}
+                      placeholder="0.00"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      className="w-full pl-7 pr-3.5 py-2.5 text-sm font-mono font-semibold bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Order Details Area */}
+              {activeOrder ? (
+                <div className="space-y-4">
+                  {/* Show photos ONLY when images are uploaded for this order */}
+                  {uploadedPhotos.length > 0 && (
+                    <div className="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
+                      <Carousel imageUrls={uploadedPhotos} />
+                    </div>
+                  )}
+
+                  {/* Full Part Description & Order Metadata */}
+                  <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-sm space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-900 uppercase tracking-wide">
+                        Part Description
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
+                        <CheckCircle2 className="w-3 h-3" />
+                        Verified
+                      </span>
+                    </div>
+
+                    <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 leading-relaxed break-words">
+                      {activeOrder.searchedPartFormatted || 'Auto parts order'}
+                    </div>
+
+                    {(activeOrder.name ||
+                      formattedOrderDate ||
+                      activeOrder.contact ||
+                      activeOrder.email) && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 pt-2 border-t border-slate-100 text-xs">
+                        {activeOrder.name && (
+                          <div>
+                            <span className="block text-slate-500">Customer</span>
+                            <span className="font-semibold text-slate-900">{activeOrder.name}</span>
+                          </div>
+                        )}
+                        {formattedOrderDate && (
+                          <div>
+                            <span className="block text-slate-500">Order Date</span>
+                            <span className="font-semibold text-slate-900">
+                              {formattedOrderDate}
+                            </span>
+                          </div>
+                        )}
+                        {activeOrder.contact && (
+                          <div>
+                            <span className="block text-slate-500">Phone</span>
+                            <span className="font-semibold text-slate-900">
+                              {activeOrder.contact}
+                            </span>
+                          </div>
+                        )}
+                        {activeOrder.email && (
+                          <div className="min-w-0">
+                            <span className="block text-slate-500">Email</span>
+                            <span className="font-semibold text-slate-900 break-all">
+                              {activeOrder.email}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Summary Totals */}
+                  <div className="space-y-2.5 border-t border-slate-200 pt-4 text-sm">
+                    <div className="flex justify-between text-slate-600">
+                      <span>Order ID</span>
+                      <span className="font-mono font-semibold text-slate-900">
+                        {formData.orderId}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-slate-600">
+                      <span>6-Month Core Replacement Warranty</span>
+                      <span className="font-semibold text-emerald-700">Included</span>
+                    </div>
+                    <div className="flex justify-between items-baseline border-t border-slate-200 pt-3 mt-2">
+                      <span className="font-bold text-slate-900 text-sm">Total Due (USD)</span>
+                      <span className="text-xl font-extrabold text-slate-900 tabular-nums">
+                        {formattedAmount ? `$${formattedAmount}` : '—'}
+                      </span>
                     </div>
                   </div>
                 </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700 mb-2 block">Amount (USD) <span className="text-red-500">*</span></label>
-                  <input
-                    type="text"
-                    name="amount"
-                    value={formData.amount}
-                    onChange={handleChange}
-                    placeholder="Enter amount"
-                    inputMode="decimal"
-                    pattern="[0-9]*\.?[0-9]*"
-                    autoComplete="off"
-                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base sm:text-lg [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                  />
-                </div>
-              </div>
-
-              {/* First Name and Last Name */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                <div>
-                  <label className="text-sm font-medium text-gray-700 mb-2 block">First Name <span className="text-red-500">*</span></label>
-                  <input
-                    type="text"
-                    name="firstName"
-                    value={formData.firstName}
-                    onChange={handleChange}
-                    placeholder="John"
-                    autoComplete="given-name"
-                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base sm:text-lg"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700 mb-2 block">Last Name <span className="text-red-500">*</span></label>
-                  <input
-                    type="text"
-                    name="lastName"
-                    value={formData.lastName}
-                    onChange={handleChange}
-                    placeholder="Doe"
-                    autoComplete="family-name"
-                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base sm:text-lg"
-                  />
-                </div>
-              </div>
-
-              {/* Card Number */}
-              <div>
-                <div className="mb-2">
-                  <label className="text-sm font-medium text-gray-700">Card Number <span className="text-red-500">*</span></label>
-                </div>
-                <div className="relative">
-                  <input
-                    type="text"
-                    name="cardNumber"
-                    value={formData.cardNumber}
-                    onChange={handleChange}
-                    maxLength={19}
-                    placeholder="1234 5678 9012 3456"
-                    autoComplete="cc-number"
-                    className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-base sm:text-lg tracking-wider"
-                  />
-                  <div className="absolute right-3 top-2 sm:top-3 flex space-x-1">
-                    {getCardBrandLogos(formData.cardNumber)}
+              ) : (
+                <div
+                  className={`rounded-xl border border-dashed p-5 text-center space-y-2 ${
+                    orderLookupState === 'not_found'
+                      ? 'border-amber-300 bg-amber-50/70'
+                      : 'border-slate-300 bg-white'
+                  }`}
+                >
+                  <div
+                    className={`w-10 h-10 rounded-full flex items-center justify-center mx-auto ${
+                      orderLookupState === 'not_found'
+                        ? 'bg-amber-100 text-amber-700'
+                        : 'bg-slate-100 text-slate-400'
+                    }`}
+                  >
+                    {orderLookupState === 'loading' ? (
+                      <Loader2 className="w-5 h-5 animate-spin text-slate-600" />
+                    ) : orderLookupState === 'not_found' ? (
+                      <AlertCircle className="w-5 h-5" />
+                    ) : (
+                      <Lock className="w-5 h-5" />
+                    )}
                   </div>
+                  <p className="text-sm font-semibold text-slate-800">
+                    {orderLookupState === 'loading'
+                      ? 'Looking up your order…'
+                      : orderLookupState === 'not_found'
+                      ? 'Order not found'
+                      : 'Enter your 6-character Order ID'}
+                  </p>
+                  <p className="text-xs text-slate-600 max-w-sm mx-auto">
+                    {orderLookupState === 'not_found'
+                      ? 'No order found for that ID. Please double-check your 6-character Order ID.'
+                      : 'Your part description and order details will appear here automatically.'}
+                  </p>
                 </div>
-                <div className="mt-2 sm:mt-3 text-base sm:text-lg font-mono text-gray-600 tracking-widest">
-                  {formatCardDisplay(formData.cardNumber)}
-                </div>
-              </div>
+              )}
+            </div>
 
-              {/* Expiry Date, CVV, and Zip Code */}
-              <div className="grid grid-cols-3 gap-2 sm:gap-4">
-                <div>
-                  <label className="text-sm font-medium text-gray-700 mb-2 block">Expiry Date <span className="text-red-500">*</span></label>
-                  <div className="flex space-x-1 sm:space-x-2">
+            {/* Right Column — Card Payment Form */}
+            <div className="lg:col-span-5 bg-white p-5 sm:p-8 flex flex-col justify-center">
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+                  <h1 className="text-base font-bold text-slate-900">Card Payment Details</h1>
+                  <CardBrandBadges activeBrand={activeBrand} />
+                </div>
+
+                {/* First & Last Name */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="firstName"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      First Name <span className="text-red-500">*</span>
+                    </label>
                     <input
+                      id="firstName"
                       type="text"
-                      name="expiryDate"
-                      value={formData.expiryDate.split('/')[0] || ''}
-                      onChange={(e) => {
-                        const month = e.target.value
-                        const year = formData.expiryDate.split('/')[1] || ''
-                        setFormData(prev => ({ ...prev, expiryDate: `${month}${year ? '/' + year : ''}` }))
-                      }}
-                      maxLength={2}
-                      placeholder="09"
-                      autoComplete="cc-exp-month"
-                      className="w-8 sm:w-12 px-1 sm:px-2 py-2 sm:py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-center text-sm sm:text-lg"
+                      name="firstName"
+                      value={formData.firstName}
+                      onChange={handleChange}
+                      placeholder="John"
+                      autoComplete="given-name"
+                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900"
                     />
-                    <span className="flex items-center text-gray-400 text-sm sm:text-lg">/</span>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="lastName"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      Last Name <span className="text-red-500">*</span>
+                    </label>
                     <input
+                      id="lastName"
                       type="text"
-                      value={formData.expiryDate.split('/')[1] || ''}
-                      onChange={(e) => {
-                        const year = e.target.value
-                        const month = formData.expiryDate.split('/')[0] || ''
-                        setFormData(prev => ({ ...prev, expiryDate: `${month}${year ? '/' + year : ''}` }))
-                      }}
-                      maxLength={2}
-                      placeholder="22"
-                      autoComplete="cc-exp-year"
-                      className="w-8 sm:w-12 px-1 sm:px-2 py-2 sm:py-3 border border-blue-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-center text-sm sm:text-lg bg-blue-50"
+                      name="lastName"
+                      value={formData.lastName}
+                      onChange={handleChange}
+                      placeholder="Doe"
+                      autoComplete="family-name"
+                      className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900"
                     />
                   </div>
                 </div>
 
+                {/* Card Number */}
                 <div>
-                  <label className="text-sm font-medium text-gray-700 mb-2 block">CVV <span className="text-red-500">*</span></label>
+                  <label
+                    htmlFor="cardNumber"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Card Number <span className="text-red-500">*</span>
+                  </label>
                   <div className="relative">
                     <input
+                      id="cardNumber"
+                      type="text"
+                      name="cardNumber"
+                      value={formData.cardNumber}
+                      onChange={handleChange}
+                      maxLength={19}
+                      inputMode="numeric"
+                      placeholder="1234 5678 9012 3456"
+                      autoComplete="cc-number"
+                      className="w-full px-3.5 py-2.5 pr-10 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 tracking-wider font-mono focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900"
+                    />
+                    <Lock className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+                </div>
+
+                {/* Expiry, CVV, Billing ZIP */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label
+                      htmlFor="expiryDate"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      Expiry <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      id="expiryDate"
+                      type="text"
+                      name="expiryDate"
+                      value={formData.expiryDate}
+                      onChange={handleChange}
+                      maxLength={5}
+                      inputMode="numeric"
+                      placeholder="MM/YY"
+                      autoComplete="cc-exp"
+                      className="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 font-mono focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="cvv"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      CVV <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      id="cvv"
                       type="text"
                       name="cvv"
                       value={formData.cvv}
                       onChange={handleChange}
-                      maxLength={getCardType(formData.cardNumber) === 'amex' ? 4 : 3}
-                      placeholder={getCardType(formData.cardNumber) === 'amex' ? "1234" : "327"}
+                      maxLength={activeBrand === 'amex' ? 4 : 3}
+                      inputMode="numeric"
+                      placeholder={activeBrand === 'amex' ? '1234' : '123'}
                       autoComplete="cc-csc"
-                      className="w-full px-2 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-center text-sm sm:text-lg"
+                      className="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 font-mono focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900"
                     />
-                    <div className="absolute right-1 sm:right-3 top-2 sm:top-3">
-                      <svg className="w-3 h-3 sm:w-6 sm:h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                      </svg>
-                    </div>
+                  </div>
+
+                  <div className="col-span-2 sm:col-span-1">
+                    <label
+                      htmlFor="zipCode"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      Billing ZIP <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      id="zipCode"
+                      type="text"
+                      name="zipCode"
+                      value={formData.zipCode}
+                      onChange={handleChange}
+                      placeholder="12345"
+                      autoComplete="postal-code"
+                      className="w-full px-3 py-2.5 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 font-mono focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900"
+                    />
                   </div>
                 </div>
 
-                <div>
-                  <label className="text-sm font-medium text-gray-700 mb-2 block">Zip Code <span className="text-red-500">*</span></label>
-                  <input
-                    type="text"
-                    name="zipCode"
-                    value={formData.zipCode}
-                    onChange={handleChange}
-                    placeholder="12345"
-                    autoComplete="postal-code"
-                    className="w-full px-2 sm:px-4 py-2 sm:py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-center text-sm sm:text-lg"
-                  />
-                </div>
-              </div>
-
-              {/* Security Code for Amex Cards */}
-              {getCardType(formData.cardNumber) === 'amex' && (
-                <div>
-                  <label className="text-sm font-medium text-gray-700 mb-2 block">Security Code (3 digits on back of card) <span className="text-red-500">*</span></label>
-                  <div className="relative">
+                {/* Amex Security Code */}
+                {activeBrand === 'amex' && (
+                  <div>
+                    <label
+                      htmlFor="securityCode"
+                      className="block text-xs font-semibold text-amber-900 mb-1"
+                    >
+                      Security Code (3 digits on back) <span className="text-red-500">*</span>
+                    </label>
                     <input
+                      id="securityCode"
                       type="text"
                       name="securityCode"
                       value={formData.securityCode || ''}
                       onChange={handleChange}
                       maxLength={3}
+                      inputMode="numeric"
                       placeholder="123"
                       autoComplete="cc-csc"
-                      className="w-full px-3 sm:px-4 py-2 sm:py-3 border border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-center text-base sm:text-lg bg-amber-50"
+                      className="w-full px-3.5 py-2.5 text-sm bg-amber-50 border border-amber-300 rounded-lg text-slate-900 placeholder:text-amber-500 font-mono focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
-                    <div className="absolute right-3 top-2 sm:top-3">
-                      <svg className="w-5 h-5 sm:w-6 sm:h-6 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                      </svg>
-                    </div>
                   </div>
-                  <p className="text-xs text-amber-600 mt-1">Required for American Express cards</p>
-                </div>
-              )}
+                )}
 
-              {/* Pay Button */}
-              <button
-                type="submit"
-                disabled={isSubmit}
-                className={`w-full py-3 sm:py-4 rounded-lg font-semibold text-base sm:text-lg transition-all duration-300 ${
-                  isSubmit
-                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                    : 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg hover:shadow-xl'
-                }`}
-              >
-                {isSubmit ? 'Processing...' : 'Pay Now'}
-              </button>
-            </form>
-          </div>
+                {/* Submit Button */}
+                <button
+                  type="submit"
+                  disabled={isSubmit}
+                  className={`w-full mt-2 py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors ${
+                    isSubmit
+                      ? 'bg-slate-300 text-slate-600 cursor-not-allowed'
+                      : 'bg-slate-900 hover:bg-slate-800 text-white'
+                  }`}
+                >
+                  {isSubmit ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Processing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="w-4 h-4" />
+                      <span>{formattedAmount ? `Pay $${formattedAmount} USD` : 'Pay Now'}</span>
+                    </>
+                  )}
+                </button>
 
-          {/* Right Panel - Order Summary */}
-          <div className="w-full lg:w-80 bg-gray-50 p-4 sm:p-6 lg:p-8">
-            <div className="space-y-4 sm:space-y-6">
-              {/* Customer Card */}
-              <div className="bg-white rounded-xl p-3 sm:p-4 shadow-sm">
-                <div className="flex items-center space-x-3 mb-3">
-                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-200 rounded-lg flex items-center justify-center">
-                    <svg className="w-4 h-4 sm:w-6 sm:h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                  </div>
-                  <div className="flex-1">
-                    <div className="font-medium text-gray-900 text-sm sm:text-base">
-                      {formData.firstName && formData.lastName
-                        ? `${formData.firstName} ${formData.lastName}`
-                        : '—'}
-                    </div>
-                    <div className="text-xs sm:text-sm text-gray-500">
-                      {formData.cardNumber ? `•••• ${formData.cardNumber.slice(-4)}` : '•••• ••••'}
-                    </div>
-                  </div>
-                  <div className="ml-auto">
-                    {getOrderSummaryCardGradient(formData.cardNumber)}
-                  </div>
+                <div className="pt-4 mt-2 border-t border-slate-100 flex items-center justify-center gap-2 text-xs text-slate-500">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Credit &amp; Debit Cards &bull; 30-Day RA Returns</span>
                 </div>
               </div>
-
-              {/* Company Info */}
-              <div className="space-y-3">
-                <div className="flex items-center space-x-3">
-                  <div className="w-6 h-6 sm:w-8 sm:h-8 bg-black rounded-lg flex items-center justify-center">
-                    <span className="text-white text-xs font-bold">BA</span>
-                  </div>
-                  <span className="font-medium text-sm sm:text-base">USAUsedAutoParts</span>
-                </div>
-
-                <div className="space-y-2 text-xs sm:text-sm text-gray-600">
-                  <div className="flex justify-between">
-                    <span>Order ID</span>
-                    <span className="font-medium">{formData.orderId || '1464201'}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Checkout At</span>
-                    <span className="font-medium">USAUsedAutoParts</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Total */}
-              <div className="border-t pt-3 sm:pt-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-xs sm:text-sm text-gray-600">Total to Pay</div>
-                    <div className="text-xl sm:text-2xl font-bold text-gray-900">
-                      {formData.amount && `$${formData.amount} USD`}
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <svg className="w-6 h-6 sm:w-8 sm:h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                  </div>
-                </div>
-              </div>
-
-              {/* Order Details */}
-{orderData && orderData.length > 0 && (
-  <div className="bg-white rounded-xl p-3 sm:p-4 shadow-sm">
-    <h3 className="font-medium text-gray-900 mb-3 text-sm sm:text-base">Order Details</h3>
-    <div className="space-y-2 text-xs sm:text-sm">
-      {orderData[0].contact && (
-        <div className="text-xs text-gray-500">Contact: {orderData[0].contact}</div>
-      )}
-      {orderData[0].email && (
-        <div className="text-xs text-gray-500">Email: {orderData[0].email}</div>
-      )}
-      <div className="text-gray-600">
-        {orderData[0].searchedPartFormatted || "Auto parts order"}
-      </div>
-      <div className="text-xs text-gray-500">
-        Ordered: {new Date(orderData[0].createdAt.seconds * 1000).toLocaleDateString()}
-      </div>
-
-      {orderData[0].partImageUrls && orderData[0].partImageUrls.length > 0 && (
-        <Carousel imageUrls={orderData[0].partImageUrls} />
-      )}
-
-
-    </div>
-  </div>
-)}
-
             </div>
           </div>
-        </div>
+        </form>
       </div>
 
       {/* Success Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 p-4">
-          <div className="bg-white p-6 sm:p-8 rounded-2xl text-center shadow-2xl max-w-md w-full">
-            <div className="w-12 h-12 sm:w-16 sm:h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-6 h-6 sm:w-8 sm:h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
+        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm flex justify-center items-center z-50 p-4">
+          <div className="bg-white p-6 sm:p-8 rounded-2xl text-center shadow-2xl max-w-md w-full border border-slate-200">
+            <div className="w-14 h-14 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 className="w-8 h-8 text-emerald-600" />
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Payment Submitted Successfully!</h2>
-            <p className="text-gray-600 mb-4 sm:mb-6 text-sm sm:text-base">Your order will be processed Thru Flippart-Kart (<span className="text-gray-800 font-medium">Zepto LLC</span>) shortly.</p>
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mb-2">
+              Payment Submitted Successfully!
+            </h2>
+            <p className="text-slate-600 mb-6 text-sm">
+              Your order will be processed through Flippart-Kart (
+              <span className="text-slate-900 font-semibold">Zepto LLC</span>) shortly.
+            </p>
             <button
+              type="button"
               onClick={handleModalClose}
-              className="bg-blue-600 text-white py-2 sm:py-3 px-6 sm:px-8 rounded-lg hover:bg-blue-700 transition duration-300 font-medium text-sm sm:text-base"
+              className="w-full sm:w-auto bg-slate-900 text-white py-3 px-8 rounded-xl hover:bg-slate-800 transition-colors font-semibold text-sm"
             >
               Continue Shopping
             </button>
@@ -881,6 +902,5 @@ if (!formData.zipCode || !/^[A-Za-z0-9\s-]{3,10}$/.test(formData.zipCode)) {
 
       <ToastContainer />
     </div>
-  )
+  );
 }
-
