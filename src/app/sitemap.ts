@@ -71,6 +71,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     },
     {
+      url: `${baseUrl}/buyer-protection`,
+      lastModified: latestInventoryDate,
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    },
+    {
       url: `${baseUrl}/blogs`,
       lastModified: latestBlogDate,
       changeFrequency: 'weekly',

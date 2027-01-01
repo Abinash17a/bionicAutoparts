@@ -1,221 +1,306 @@
-import Link from "next/link"
-import Image from "next/image"
+import type { Metadata } from "next";
+import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowRight,
-  Award,
-  Recycle,
+  CheckCircle2,
+  Clock,
+  Mail,
+  MapPin,
   Phone,
+  ShieldCheck,
+  Truck,
   Wrench,
-  Shield,
-  Zap,
-  Heart,
-} from "lucide-react"
+  CreditCard,
+  AlertTriangle,
+} from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "About USA Used Auto Parts | Quincy, MA Recycled OEM Auto Parts",
+  description:
+    "Learn about USA Used Auto Parts (usausedautopart.com) at 86 E Howard St, Quincy, MA 02169. VIN-verified recycled OEM engines, transmissions, 6-month warranty, and safe card-protected checkout.",
+  alternates: {
+    canonical: "/about-us",
+  },
+};
 
 export default function AboutUs() {
-
   return (
     <div className="min-h-screen bg-white">
-      {/* Hero Section with Animated Background */}
-      <section className="relative overflow-hidden bg-blue-900 text-white">
+      {/* Hero Section */}
+      <section className="relative overflow-hidden bg-blue-950 text-white">
         <div className="absolute inset-0 bg-[url('/mainpagebg.jpg')] opacity-10 bg-cover bg-center"></div>
 
-        <div className="relative container mx-auto px-4 py-24">
+        <div className="relative container mx-auto px-4 py-16 md:py-20">
           <div className="max-w-4xl mx-auto text-center">
-            <div className="inline-flex items-center bg-blue-500/20 backdrop-blur-sm rounded-full px-6 py-2 mb-6">
-              <Award className="w-5 h-5 mr-2" />
-              <span className="text-sm font-medium">Trusted Since 2015</span>
+            <div className="inline-flex items-center bg-blue-500/20 backdrop-blur-sm rounded-full px-5 py-2 mb-6 border border-blue-400/30">
+              <MapPin className="w-4 h-4 mr-2 text-blue-200" />
+              <span className="text-xs sm:text-sm font-medium text-blue-100">
+                86 E Howard St, Quincy, MA 02169, USA
+              </span>
             </div>
 
-            <h1 className="text-5xl md:text-7xl font-bold mb-6 bg-gradient-to-r from-white to-blue-200 bg-clip-text text-transparent">
-              Driving Innovation Forward
+            <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold mb-5 tracking-tight">
+              About USA Used Auto Parts
             </h1>
 
-            <p className="text-xl md:text-2xl text-blue-100 mb-8 max-w-3xl mx-auto leading-relaxed">
-              We're not just selling parts – we're building the future of sustainable automotive solutions, one
-              component at a time.
+            <p className="text-base sm:text-xl text-blue-100 mb-8 max-w-3xl mx-auto leading-relaxed">
+              USA Used Auto Parts (<strong className="text-white">usausedautopart.com</strong>) is a
+              Massachusetts-based supplier of tested, VIN-verified recycled OEM engines,
+              transmissions, and replacement auto parts shipped nationwide with written warranty
+              coverage and card-protected ordering.
             </p>
+
+            <div className="flex flex-col sm:flex-row gap-3 justify-center items-center text-sm mb-8">
+              <a
+                href="tel:+16173187948"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/25 transition-colors font-semibold"
+              >
+                <Phone className="w-4 h-4 text-emerald-300" />
+                (617) 318-7948
+              </a>
+              <a
+                href="mailto:part@usausedautopart.com"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/25 transition-colors font-semibold"
+              >
+                <Mail className="w-4 h-4 text-blue-200" />
+                part@usausedautopart.com
+              </a>
+            </div>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
-                href="/parts"
-                className="group inline-flex items-center justify-center px-8 py-4 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full text-lg font-semibold hover:from-blue-600 hover:to-blue-700 transition-all duration-300 transform hover:scale-105"
+                href="/buyer-protection"
+                className="inline-flex items-center justify-center px-7 py-3.5 bg-emerald-600 hover:bg-emerald-700 rounded-xl text-base font-bold transition-colors shadow-sm"
               >
-                Explore Our Parts
-                <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                <ShieldCheck className="mr-2 w-5 h-5" />
+                Buyer Protection & Verification
               </Link>
-
               <Link
-                href="/contact"
-                className="inline-flex items-center justify-center px-8 py-4 border-2 border-white/30 rounded-full text-lg font-semibold hover:bg-white/10 transition-all duration-300"
+                href="/parts"
+                className="inline-flex items-center justify-center px-7 py-3.5 bg-white text-blue-950 hover:bg-blue-50 rounded-xl text-base font-bold transition-colors shadow-sm"
               >
-                <Phone className="mr-2 w-5 h-5" />
-                Contact Us
+                Browse Parts Catalog
+                <ArrowRight className="ml-2 w-4 h-4" />
               </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Stats Section */}
-      <section className="py-16 bg-gray-100">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            <div className="text-center">
-              <div className="text-4xl md:text-5xl font-bold text-blue-600 mb-2">10+</div>
-              <div className="text-gray-600 font-medium">Years of Excellence</div>
-            </div>
-            <div className="text-center">
-              <div className="text-4xl md:text-5xl font-bold text-green-600 mb-2">27+</div>
-              <div className="text-gray-600 font-medium">Partner Centers</div>
-            </div>
-            <div className="text-center">
-              <div className="text-4xl md:text-5xl font-bold text-purple-600 mb-2">+6000</div>
-              <div className="text-gray-600 font-medium">Parts Delivered</div>
-            </div>
-            <div className="text-center">
-              <div className="text-4xl md:text-5xl font-bold text-orange-600 mb-2">86%</div>
-              <div className="text-gray-600 font-medium">Customer Satisfaction</div>
-            </div>
+      {/* 4 Concrete Operational Pillars */}
+      <section className="py-14 bg-slate-50 border-b border-slate-200">
+        <div className="container mx-auto px-4 max-w-6xl">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">
+              How Every Order Is Verified & Fulfilled
+            </h2>
+            <p className="text-sm text-slate-600">
+              Built for repair shops, fleet managers, and vehicle owners who need accurate fitment
+              and transparent terms before paying.
+            </p>
           </div>
-        </div>
-      </section>
 
-      {/* Our Story - Modern Layout */}
-      <section className="py-20 max-w-full">
-        <div className="container mx-auto px-4">
-          <div className="max-w-6xl mx-auto">
-            <div className="text-center mb-16">
-              <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6">Our Journey of Innovation</h2>
-              <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-                From a small family business to an industry leader, we've never stopped pushing boundaries.
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <div className="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center mb-4">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900 mb-2">
+                17-Digit NHTSA VIN & Hollander Fitment Check
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Every powertrain order is cross-referenced against your VIN and Hollander
+                Interchange factory codes before dispatch so you get an exact fit.
               </p>
             </div>
 
-            <div className="grid lg:grid-cols-2 gap-16 items-center">
-              <div className="space-y-8">
-                <div className="bg-blue-600 p-8 rounded-2xl text-white">
-                  <h3 className="text-2xl font-bold mb-4">Our Mission</h3>
-                  <p className="text-blue-100 leading-relaxed">
-                    To revolutionize the auto parts industry through sustainable practices, cutting-edge technology, and
-                    unwavering commitment to customer success.
-                  </p>
-                </div>
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center mb-4">
+                <Wrench className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900 mb-2">
+                Multi-Point Mechanical Inspection
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Engines undergo compression and leak-down verification. Transmissions are checked
+                for fluid clarity, pan cleanliness, and torque-converter integrity.
+              </p>
+            </div>
 
-                <div className="bg-green-600 p-8 rounded-2xl text-white">
-                  <h3 className="text-2xl font-bold mb-4">Our Vision</h3>
-                  <p className="text-green-100 leading-relaxed">
-                    A world where every vehicle part has multiple lives, contributing to a circular economy that
-                    benefits both customers and the planet.
-                  </p>
-                </div>
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <div className="w-11 h-11 rounded-xl bg-slate-900 text-white flex items-center justify-center mb-4">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900 mb-2">
+                6-Month Mechanical Warranty & 30-Day Returns
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Major mechanical assemblies are backed by a written 6-month core replacement
+                warranty and a 30-day Return Authorization (RA) policy.
+              </p>
+            </div>
+
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <div className="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center mb-4">
+                <Truck className="w-6 h-6" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900 mb-2">
+                50-State Insured Freight
+              </h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Strapped, shrink-wrapped palletized LTL freight delivered to commercial repair
+                shops or residential addresses (liftgate available) in 3–5 business days.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Company & Facility Verification Card */}
+      <section className="py-16">
+        <div className="container mx-auto px-4 max-w-6xl">
+          <div className="grid lg:grid-cols-2 gap-10 items-center">
+            <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
+              <div>
+                <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 mb-2">
+                  Official Business Details
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                  Company & Facility Verification
+                </h2>
+                <p className="text-sm text-slate-600 mt-1">
+                  Verify our official Massachusetts contact details directly before placing an
+                  order.
+                </p>
               </div>
 
-              <div className="relative">
-                <div className="aspect-square rounded-3xl overflow-hidden shadow-2xl">
-                  <Image
-                    src="/aboutusmain.jpg"
-                    alt="USA Used Auto Parts Recycled OEM Auto Parts Facility"
-                    width={500}
-                    height={500}
-                    className="object-cover w-full h-full"
-                  />
+              <div className="space-y-3 text-sm">
+                <div className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <MapPin className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500">Headquarters & Parts Desk</p>
+                    <p className="font-bold text-slate-900">
+                      86 E Howard St, Quincy, MA 02169, USA
+                    </p>
+                  </div>
                 </div>
-                <div className="absolute -bottom-6 -right-6 bg-white p-6 rounded-2xl shadow-xl">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                      <Recycle className="w-6 h-6 text-green-600" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-gray-900">Eco-Friendly</div>
-                      <div className="text-sm text-gray-600">100% Sustainable</div>
-                    </div>
+
+                <div className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <Phone className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500">Direct Phone Line</p>
+                    <a
+                      href="tel:+16173187948"
+                      className="font-bold text-slate-900 hover:text-blue-600"
+                    >
+                      +1 (617) 318-7948
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <Mail className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500">Official Email</p>
+                    <a
+                      href="mailto:part@usausedautopart.com"
+                      className="font-bold text-slate-900 hover:text-blue-600 break-all"
+                    >
+                      part@usausedautopart.com
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <Clock className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500">Support Hours (ET)</p>
+                    <p className="font-bold text-slate-900">
+                      Mon–Fri: 9:00 AM – 5:00 PM ET &bull; Sat: 10:00 AM – 2:00 PM ET
+                    </p>
+                    <p className="text-xs text-slate-500">Sunday: Closed (online quotes 24/7)</p>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Values Section */}
-      <section className="py-20  max-w-full">
-        <div className="container mx-auto px-4">
-          <div className="max-w-6xl mx-auto">
-            <h2 className="text-4xl font-bold text-center text-gray-900 mb-16">What Drives Us</h2>
-
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-              <div className="group bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-2">
-                <div className="w-16 h-16 bg-blue-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                  <Shield className="w-8 h-8 text-white" />
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-4">Quality First</h3>
-                <p className="text-gray-600">
-                  Every part meets our rigorous quality standards before reaching your hands.
-                </p>
-              </div>
-
-              <div className="group bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-2">
-                <div className="w-16 h-16 bg-green-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                  <Recycle className="w-8 h-8 text-white" />
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-4">Sustainability</h3>
-                <p className="text-gray-600">Committed to reducing waste and promoting circular economy practices.</p>
-              </div>
-
-              <div className="group bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-2">
-                <div className="w-16 h-16 bg-purple-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                  <Zap className="w-8 h-8 text-white" />
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-4">Innovation</h3>
-                <p className="text-gray-600">Leveraging technology to make finding and ordering parts effortless.</p>
-              </div>
-
-              <div className="group bg-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-2">
-                <div className="w-16 h-16 bg-orange-600 rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                  <Heart className="w-8 h-8 text-white" />
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-4">Customer Care</h3>
-                <p className="text-gray-600">
-                  Your success is our success. We're here to support you every step of the way.
-                </p>
-              </div>
+            <div className="rounded-2xl overflow-hidden shadow-lg border border-slate-200">
+              <Image
+                src="/aboutusmain.jpg"
+                alt="USA Used Auto Parts — Recycled OEM Engines and Transmissions"
+                width={640}
+                height={520}
+                className="object-cover w-full h-full"
+              />
             </div>
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-20 bg-blue-600 text-white">
-        <div className="container mx-auto px-4 text-center">
-          <div className="max-w-4xl mx-auto">
-            <h2 className="text-4xl md:text-5xl font-bold mb-6">Ready to Experience the Difference?</h2>
-            <p className="text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
-              Join thousands of satisfied customers who trust us for their automotive parts needs. Discover quality,
-              reliability, and service that exceeds expectations.
+      {/* Safe Payment & Domain Disambiguation Banner */}
+      <section className="py-12 bg-slate-50 border-t border-slate-200">
+        <div className="container mx-auto px-4 max-w-6xl space-y-6">
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6">
+              <div className="flex items-center gap-2.5 mb-2">
+                <CreditCard className="w-5 h-5 text-emerald-700" />
+                <h3 className="text-lg font-bold text-emerald-950">Safe Payment Policy</h3>
+              </div>
+              <p className="text-sm text-emerald-900 leading-relaxed">
+                We accept <strong>major credit and debit cards only</strong> (Visa, Mastercard,
+                American Express, Discover) with itemized written invoices and full cardholder
+                dispute protection. We <strong>never</strong> ask customers to pay via Zelle,
+                CashApp, Venmo, wire transfer, cryptocurrency, or gift cards.
+              </p>
+            </div>
+
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6">
+              <div className="flex items-center gap-2.5 mb-2">
+                <AlertTriangle className="w-5 h-5 text-amber-700" />
+                <h3 className="text-lg font-bold text-amber-950">Official Domain Notice</h3>
+              </div>
+              <p className="text-sm text-amber-900 leading-relaxed">
+                <strong>https://usausedautopart.com</strong> (Quincy, MA 02169) is an independent
+                business and is <strong>not affiliated</strong> with{" "}
+                <em>USA Parts Online Corporation</em>, <em>usedoemautopart.com</em>,{" "}
+                <em>usaautopart.online</em>, or other similarly named broker websites. Always verify
+                the exact URL and <code>@usausedautopart.com</code> email before ordering.
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-blue-900 text-white rounded-2xl p-8 text-center">
+            <h2 className="text-2xl sm:text-3xl font-extrabold mb-3">
+              Have Questions Before You Order?
+            </h2>
+            <p className="text-blue-100 text-sm sm:text-base max-w-2xl mx-auto mb-6">
+              Read our complete buyer protection guide, review our written warranty terms, or speak
+              directly with our Quincy, MA parts specialists.
             </p>
-
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <div className="flex flex-wrap justify-center gap-3">
               <Link
-                href="/parts"
-                className="group inline-flex items-center justify-center px-8 py-4 bg-white text-blue-600 rounded-full text-lg font-semibold hover:bg-blue-50 transition-all duration-300 transform hover:scale-105"
+                href="/buyer-protection"
+                className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-bold text-sm transition-colors"
               >
-                <Wrench className="mr-2 w-5 h-5" />
-                Find Your Parts
-                <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                Buyer Protection Guide
               </Link>
-
+              <Link
+                href="/refunds"
+                className="px-6 py-3 rounded-xl bg-white text-blue-900 hover:bg-blue-50 font-bold text-sm transition-colors"
+              >
+                Warranty & Returns Policy
+              </Link>
               <Link
                 href="/contact"
-                className="inline-flex items-center justify-center px-8 py-4 border-2 border-white/30 rounded-full text-lg font-semibold hover:bg-white/10 transition-all duration-300"
+                className="px-6 py-3 rounded-xl border border-white/40 hover:bg-white/10 font-bold text-sm transition-colors"
               >
-                <Phone className="mr-2 w-5 h-5" />
-                Get Expert Help
+                Contact Our Team
               </Link>
             </div>
           </div>
         </div>
       </section>
     </div>
-  )
+  );
 }
-

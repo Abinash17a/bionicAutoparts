@@ -3,8 +3,10 @@
 import type React from "react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   Phone,
+  Mail,
   MapPin,
   Send,
   MessageCircle,
@@ -14,7 +16,6 @@ import {
   Star,
   Car,
 } from "lucide-react";
-import { ClickToRevealEmail } from "../components/ProtectedEmail";
 import { contactMethods, locations, features } from "../data/contactData";
 import { getStoredAttribution } from "@/lib/attribution/clientAttribution";
 import { setGoogleAdsEnhancedUserData } from "@/lib/attribution/googleAdsConversion";
@@ -332,12 +333,14 @@ export default function Contact() {
                     <div key={itemIndex} className="p-3 bg-slate-50 rounded-lg border border-slate-100">
                       {item.type === "email" ? (
                         <div>
-                          <p className="text-slate-500 text-xs mb-1">{item.label}</p>
-                          <ClickToRevealEmail
-                            email={item.value}
-                            label="Click to reveal email"
-                            className="w-full text-sm text-blue-600 font-semibold"
-                          />
+                          <p className="text-slate-500 text-xs mb-0.5">{item.label}</p>
+                          <a
+                            href={`mailto:${item.value}`}
+                            className="text-slate-900 hover:text-blue-600 font-bold transition-colors flex items-center gap-2 text-sm break-all"
+                          >
+                            <Mail className="w-4 h-4 text-blue-600 shrink-0" />
+                            {item.value}
+                          </a>
                         </div>
                       ) : (
                         <>
@@ -391,11 +394,13 @@ export default function Contact() {
       {/* Locations & Map Section */}
       <section className="container mx-auto px-4 py-8">
         <div className="text-center mb-8">
-          <h2 className="text-3xl font-extrabold text-slate-900 mb-2">Our Locations</h2>
-          <p className="text-slate-600 text-sm">Corporate office and regional warehouse distribution centers</p>
+          <h2 className="text-3xl font-extrabold text-slate-900 mb-2">Our Location</h2>
+          <p className="text-slate-600 text-sm">
+            Verified Massachusetts headquarters and nationwide freight dispatch desk
+          </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-1 max-w-2xl mx-auto gap-6">
           {locations.map((location, index) => (
             <div key={index} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
               <div className="flex items-center mb-2">
@@ -407,26 +412,37 @@ export default function Contact() {
                   </span>
                 </div>
               </div>
-              <p className="text-slate-600 text-sm mt-2">{location.address}</p>
+              <p className="text-slate-700 font-medium text-sm mt-2">{location.address}</p>
+              <div className="mt-4 pt-3 border-t border-slate-100">
+                <Link
+                  href="/buyer-protection"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline"
+                >
+                  Verify Buyer Protection & Payment Safety
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
             </div>
           ))}
         </div>
 
-        {/* Reconciled Beverly Hills Google Map */}
+        {/* Verified Quincy, MA Google Map */}
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mt-8">
           <div className="flex items-center justify-center mb-4">
             <MapPin className="w-5 h-5 text-blue-600 mr-2" />
-            <h3 className="text-xl font-bold text-slate-900">Headquarters Map (Beverly Hills, CA)</h3>
+            <h3 className="text-xl font-bold text-slate-900">
+              Headquarters Map — 86 E Howard St, Quincy, MA 02169
+            </h3>
           </div>
           <div className="rounded-xl overflow-hidden shadow-sm">
             <iframe
-              src="https://maps.google.com/maps?q=6332+Deep+Canyon+Dr,+Beverly+Hills,+CA+90210&t=&z=14&ie=UTF8&iwloc=&output=embed"
+              src="https://maps.google.com/maps?q=86+E+Howard+St,+Quincy,+MA+02169&t=&z=15&ie=UTF8&iwloc=&output=embed"
               width="100%"
               height="320"
               style={{ border: 0 }}
               allowFullScreen
               loading="lazy"
-              title="Google Map of Beverly Hills Headquarters"
+              title="Google Map of USA Used Auto Parts — 86 E Howard St, Quincy, MA 02169"
               className="rounded-xl"
             ></iframe>
           </div>

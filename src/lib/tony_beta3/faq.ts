@@ -113,9 +113,24 @@ export function matchFaqIntent(
     return {
       category: "FAQ_CONTACT",
       reply:
-        "You can reach our auto parts specialists directly:\n• Phone: (617) 318-7948\n• Email: part@usausedautopart.com\n• Hours: Mon–Fri 9:00 AM – 5:00 PM, Sat 10:00 AM – 2:00 PM" +
+        "You can reach our auto parts specialists directly:\n• Phone: (617) 318-7948\n• Email: part@usausedautopart.com\n• Address: 86 E Howard St, Quincy, MA 02169\n• Hours: Mon–Fri 9:00 AM – 5:00 PM, Sat 10:00 AM – 2:00 PM ET" +
         nudge,
       quickReplies: ["Find a Used Engine", "Find a Transmission", "Warranty & Shipping Info"],
+    };
+  }
+
+  // Trust / legitimacy / payment safety questions
+  if (
+    /\b(legit|legitimate|scam|trustworthy|safe\s+to\s+buy|payment\s+methods?|how\s+do\s+i\s+pay|zelle|cashapp|wire\s+transfer|credit\s+cards?)\b/.test(
+      msg
+    )
+  ) {
+    return {
+      category: "FAQ_TRUST_PAYMENT",
+      reply:
+        "USA Used Auto Parts (usausedautopart.com) operates from 86 E Howard St, Quincy, MA 02169 — call us anytime at (617) 318-7948. Every order includes:\n• Safe Card Payment Only: Major credit/debit cards with a written invoice (we never ask for Zelle, CashApp, wire transfers, or gift cards)\n• Fitment Check: 17-digit VIN & Hollander Interchange verification before shipping\n• Protection: 6-month core warranty & 30-day RA return policy (details at /buyer-protection)" +
+        nudge,
+      quickReplies: ["Warranty & Shipping Info", "Find a Used Engine", "Find a Transmission"],
     };
   }
 
