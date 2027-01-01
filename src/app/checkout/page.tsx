@@ -500,7 +500,7 @@ export default function PaymentPage() {
                       value={formData.orderId}
                       onChange={handleChange}
                       maxLength={6}
-                      placeholder="6-char Order ID"
+                      placeholder="e.g. A48291"
                       autoComplete="off"
                       className={`w-full px-3.5 py-2.5 pr-24 text-sm font-mono font-semibold bg-white border rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-slate-900 ${
                         orderLookupState === 'found'
