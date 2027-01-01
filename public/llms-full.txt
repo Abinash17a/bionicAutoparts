@@ -14,16 +14,20 @@
 
 ## 1. Site Overview & Commercial Services
 
+- **Verified Business Identity**: USA Used Auto Parts (`https://usausedautopart.com`) — headquartered at `86 E Howard St, Quincy, MA 02169, USA`. Phone: `+1-617-318-7948` (Mon–Fri 9:00 AM–5:00 PM ET, Sat 10:00 AM–2:00 PM ET). Official email: `part@usausedautopart.com`. Unaffiliated with `USA Parts Online Corporation`, `usedoemautopart.com`, `usaautopart.online`, or similarly named broker sites.
+- **Payment Safety**: Major credit and debit cards (Visa, Mastercard, American Express, Discover) with itemized written invoices only — never Zelle, CashApp, Venmo, wire transfers, cryptocurrency, or gift cards.
 - **Home Page**: `https://usausedautopart.com/`
   Instant search interface for finding exact OEM auto parts by Year, Make, Model, and Part Type.
 - **Parts Catalog**: `https://usausedautopart.com/parts`
   Searchable directory of active inventory items with condition grades, photos, vehicle VIN context, and fitment notes.
 - **About Us**: `https://usausedautopart.com/about-us`
-  Information on our partner salvage yards, quality inspection workflow, customer guarantees, and nationwide distribution network.
+  Information on our Quincy, MA headquarters, quality inspection workflow, customer guarantees, and nationwide distribution network.
 - **Contact & Support**: `https://usausedautopart.com/contact`
-  Toll-free customer support line, live quote requests, and order tracking support.
+  Direct customer support line (`+1-617-318-7948`), live quote requests, and order tracking support.
 - **Warranty & Refund Policy**: `https://usausedautopart.com/refunds`
-  Complete policy terms covering 30-to-90 day replacement warranties, labor policy disclaimers, core charge returns, and RMA processes.
+  Complete policy terms covering our 6-month mechanical core replacement warranty, 30-day RA return window, and RMA processes.
+- **Buyer Protection & Verification**: `https://usausedautopart.com/buyer-protection`
+  Official business verification, credit-card buyer protection, VIN fitment process, and explicit domain disambiguation.
 
 ---
 
@@ -137,5 +141,5 @@ All vehicle-specific make/model/year hierarchy pages (e.g. `/used-engines/toyota
 ## 4. Quality Control, Warranty & Shipping Logistics
 
 - **Inspection Process**: All engines undergo leak-down / compression testing. Transmissions undergo torque converter clearance checks and fluid inspection.
-- **Warranty**: Standard 30 to 90-day replacement warranty on major mechanical components.
+- **Warranty**: Standard 6-month mechanical core replacement warranty and 30-day RA return window on major mechanical components.
 - **Freight Delivery**: Palletized freight shipped via major LTL carriers nationwide across the United States.

@@ -1,7 +1,6 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ClickToRevealEmail } from "./ProtectedEmail";
 
 export default function Footer() {
   return (
@@ -74,6 +73,11 @@ export default function Footer() {
               <li>
                 <Link href="/refunds" className="text-gray-300 hover:text-white transition-colors text-sm md:text-base">
                   Warranty & Returns
+                </Link>
+              </li>
+              <li>
+                <Link href="/buyer-protection" className="text-emerald-300 hover:text-white transition-colors text-sm md:text-base font-medium">
+                  Buyer Protection & Verification
                 </Link>
               </li>
               <li>
@@ -163,8 +167,8 @@ export default function Footer() {
               <div>
                 <p className="text-gray-300 text-xs md:text-sm mb-1">Address</p>
                 <p className="text-white text-xs md:text-sm">
-                  6332 Deep Canyon Dr<br />
-                  Beverly Hills, CA 90210
+                  86 E Howard St<br />
+                  Quincy, MA 02169, USA
                 </p>
               </div>
             </div>
@@ -174,11 +178,12 @@ export default function Footer() {
           <div className="col-span-2 lg:col-span-1">
             <h3 className="text-base md:text-lg font-semibold mb-3 md:mb-4 text-white">Email</h3>
             <div>
-              <ClickToRevealEmail
-                email="part@usausedautopart.com"
-                label="Click to reveal email"
-                className="inline-flex text-slate-300 hover:text-white transition-colors text-sm md:text-base cursor-pointer"
-              />
+              <a
+                href="mailto:part@usausedautopart.com"
+                className="text-white hover:text-blue-300 transition-colors text-sm md:text-base break-all"
+              >
+                part@usausedautopart.com
+              </a>
             </div>
           </div>
         </div>
@@ -188,6 +193,9 @@ export default function Footer() {
           <div className="text-center">
             <p className="text-gray-300 text-xs md:text-sm">
               &copy; {new Date().getFullYear()} USA Used Auto Parts. All rights reserved.
+            </p>
+            <p className="text-gray-400 text-xs mt-1">
+              86 E Howard St, Quincy, MA 02169 &bull; +1 (617) 318-7948 &bull; Official Domain: usausedautopart.com (Unaffiliated with lookalike auto part sites)
             </p>
           </div>
         </div>

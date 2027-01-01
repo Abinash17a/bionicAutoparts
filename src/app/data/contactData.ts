@@ -11,10 +11,8 @@ export const contactMethods = [
       icon: Mail,
       title: "Email Support",
       items: [
-        { label: "Shipping & Tracking", value: "part@usausedautopart.com", type: "email" },
-        { label: "Parts Inquiries", value: "part@usausedautopart.com", type: "email" },
-        { label: "General Support", value: "support@usausedautopart.com", type: "email" },
-        { label: "Technical Support", value: "tech@usausedautopart.com", type: "email" },
+        { label: "Parts & VIN Fitment Desk", value: "part@usausedautopart.com", type: "email" },
+        { label: "Orders, Shipping & Warranty (RA)", value: "part@usausedautopart.com", type: "email" },
       ],
     },
     {
@@ -29,19 +27,9 @@ export const contactMethods = [
 
   export const locations = [
     {
-      name: "Beverly Hills Office",
-      address: "6332 Deep Canyon Dr, Beverly Hills, CA 90210",
-      type: "Headquarters",
-    },
-    {
-      name: "Quincy Warehouse",
-      address: "Howard St #1, Quincy, MA 02169",
-      type: "Distribution Center",
-    },
-    {
-      name: "Chicago Branch",
-      address: "W North Ave, Chicago, IL 60639",
-      type: "Regional Office",
+      name: "Quincy Headquarters & Parts Desk",
+      address: "86 E Howard St, Quincy, MA 02169, USA",
+      type: "Headquarters & Distribution",
     },
   ]
 

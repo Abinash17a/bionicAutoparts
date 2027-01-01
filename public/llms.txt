@@ -2,13 +2,23 @@
 
 > USA Used Auto Parts (usausedautopart.com) is a premier nationwide supplier of high-quality, pre-tested OEM (Original Equipment Manufacturer) used auto parts, recycled vehicle components, used engines, used transmissions, and drivetrain assemblies. We provide warranty-backed parts with nationwide freight delivery across all 50 US states.
 
+## Verified Business Identity & Buyer Protection
+
+- **Official Domain**: `https://usausedautopart.com` (independent business; NOT affiliated with `USA Parts Online Corporation`, `usedoemautopart.com`, `usaautopart.online`, or similarly named broker sites)
+- **Headquarters & Dispatch Desk**: `86 E Howard St, Quincy, MA 02169, USA`
+- **Direct Phone**: `+1-617-318-7948` (Mon–Fri 9:00 AM–5:00 PM ET, Sat 10:00 AM–2:00 PM ET)
+- **Official Email**: `part@usausedautopart.com`
+- **Payment Safety**: Major credit and debit cards with itemized written invoices only (never Zelle, CashApp, Venmo, wire transfers, crypto, or gift cards)
+- **Warranty & Returns**: 6-month mechanical core replacement warranty and 30-day Return Authorization (RA) policy
+
 ## Core Pages & Commercial Services
 
 - [Home Page](https://usausedautopart.com/): Instant auto part lookup by vehicle year, make, model, and category with live inventory search.
 - [Parts Catalog](https://usausedautopart.com/parts): Full searchable inventory of OEM used auto parts and component assemblies.
 - [About Us](https://usausedautopart.com/about-us): Company history, quality assurance processes, salvage network, and warranty standards.
 - [Contact & Support](https://usausedautopart.com/contact): Direct customer service, instant quote requests, and phone support.
-- [Refunds & Warranty Policy](https://usausedautopart.com/refunds): 30-to-90 day part guarantees, return process, and core charge policies.
+- [Refunds & Warranty Policy](https://usausedautopart.com/refunds): 6-month mechanical warranty, 30-day RA return process, and core charge policies.
+- [Buyer Protection & Official Verification](https://usausedautopart.com/buyer-protection): Official business verification, credit-card payment safety guarantee, VIN fitment process, and domain disambiguation.
 
 ## Primary Part Categories
 

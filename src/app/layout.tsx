@@ -98,11 +98,33 @@ export default function RootLayout({
                   "email": "part@usausedautopart.com",
                   "address": {
                     "@type": "PostalAddress",
-                    "streetAddress": "6332 Deep Canyon Dr",
-                    "addressLocality": "Beverly Hills",
-                    "addressRegion": "CA",
-                    "postalCode": "90210",
+                    "streetAddress": "86 E Howard St",
+                    "addressLocality": "Quincy",
+                    "addressRegion": "MA",
+                    "postalCode": "02169",
                     "addressCountry": "US"
+                  },
+                  "areaServed": {
+                    "@type": "Country",
+                    "name": "United States"
+                  },
+                  "contactPoint": {
+                    "@type": "ContactPoint",
+                    "telephone": "+1-617-318-7948",
+                    "email": "part@usausedautopart.com",
+                    "contactType": "customer service",
+                    "areaServed": "US",
+                    "availableLanguage": ["English"]
+                  },
+                  "paymentAccepted": "Credit Card, Debit Card, Visa, Mastercard, American Express, Discover",
+                  "currenciesAccepted": "USD",
+                  "hasMerchantReturnPolicy": {
+                    "@type": "MerchantReturnPolicy",
+                    "applicableCountry": "US",
+                    "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+                    "merchantReturnDays": 30,
+                    "returnMethod": "https://schema.org/ReturnByMail",
+                    "url": `${siteUrl}/refunds`
                   },
                   "openingHoursSpecification": [
                     {
